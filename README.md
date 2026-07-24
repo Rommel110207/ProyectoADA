@@ -19,32 +19,32 @@
 
 **ADA (Aplicación Didáctica de Aprendizaje)** es una solución tecnológica educativa web gamificada concebida en el marco del **Hackathon Nicaragua 2026** por el equipo **E'404** (Categoría Aficionado). 
 
-El proyecto aborda la temática de **Educación** transformando los contenidos de la recién incorporada asignatura **"Derechos y Dignidad de la Mujer"** en experiencias didácticas interactivas[cite: 1, 2]. ADA sustituye la lectura pasiva y memorística por **minijuegos, retos conceptuales y un sistema de progresión**, facilitando tanto el aprendizaje autónomo de estudiantes de primaria y secundaria (4.º a 11.º grado) como el trabajo pedagógico docente en las aulas de Nicaragua[cite: 1, 2].
+El proyecto aborda la temática de **Educación** transformando los contenidos de la recién incorporada asignatura **"Derechos y Dignidad de la Mujer"** en experiencias didácticas interactivas. ADA sustituye la lectura pasiva y memorística por **minijuegos, retos conceptuales y un sistema de progresión**, facilitando tanto el aprendizaje autónomo de estudiantes de primaria y secundaria (4.º a 11.º grado) como el trabajo pedagógico docente en las aulas de Nicaragua.
 
 ---
 
 ## 🎯 Planteamiento del Problema Central
 
-> *"Actualmente no existe una plataforma educativa gamificada para la asignatura Derechos y Dignidad de la Mujer, lo que limita el aprendizaje interactivo y el refuerzo de conocimientos de estudiantes y docentes."*[cite: 2]
+> *"Actualmente no existe una plataforma educativa gamificada para la asignatura Derechos y Dignidad de la Mujer, lo que limita el aprendizaje interactivo y el refuerzo de conocimientos de estudiantes y docentes."*
 
 ### 🌳 Árbol de Problemas
 * **Causas Raíz:**
-  * Asignatura de incorporación reciente en el currículo nacional[cite: 1, 2].
-  * Recursos digitales interactivos y especializados limitados[cite: 1, 2].
-  * Predominio de metodologías tradicionales de enseñanza (lecturas impresas, fotocopias)[cite: 1, 2].
-  * Escasa gamificación aplicada a temas de equidad y derechos[cite: 1, 2].
-  * Necesidad de un refuerzo continuo y autónomo fuera del aula[cite: 1, 2].
+  * Asignatura de incorporación reciente en el currículo nacional.
+  * Recursos digitales interactivos y especializados limitados.
+  * Predominio de metodologías tradicionales de enseñanza (lecturas impresas, fotocopias).
+  * Escasa gamificación aplicada a temas de equidad y derechos.
+  * Necesidad de un refuerzo continuo y autónomo fuera del aula.
 * **Efectos / Consecuencias:**
-  * Menor motivación y compromiso estudiantil ante textos teóricos extensos[cite: 1, 2].
+  * Menor motivación y compromiso estudiantil ante textos teóricos extensos.
   * Aprendizaje abstracto y memorístico limitado[cite: 1, 2].
-  * Poca disponibilidad de herramientas digitales ágiles para el cuerpo docente[cite: 1, 2].
-  * Dificultad para medir e interiorizar valores cívicos y sociales de equidad y prevención de violencia[cite: 1, 2].
+  * Poca disponibilidad de herramientas digitales ágiles para el cuerpo docente.
+  * Dificultad para medir e interiorizar valores cívicos y sociales de equidad y prevención de violencia.
 
 ---
 
 ## 💡 Propuesta de Valor
 
-ADA se fundamenta en los principios de **Diseño Centrado en el Usuario (UX/UI)** y un enfoque dual de valor[cite: 2]:
+ADA se fundamenta en los principios de **Diseño Centrado en el Usuario (UX/UI)** y un enfoque dual de valor:
 
               ┌──────────────────────────────────────────────┐
               │            PLATAFORMA WEB ADA                │
@@ -54,7 +54,7 @@ ADA se fundamenta en los principios de **Diseño Centrado en el Usuario (UX/UI)*
              ┌───────────────────────┴───────────────────────┐
              ▼                                               ▼
 ┌──────────────────────────────┐               ┌──────────────────────────────┐
-│  Segmento A: Docentes (B2B)  │               │ Segmento B: Estudiantes(B2C) │
+│  Segmento A: Docentes        │               │ Segmento B: Estudiantes      │
 ├──────────────────────────────┤               ├──────────────────────────────┤
 │ • Recurso listo para usar    │               │ • Aprendizaje por minijuegos │
 │ • Sin instalaciones / en web │               │ • Progresión, niveles y badge│
@@ -64,31 +64,31 @@ ADA se fundamenta en los principios de **Diseño Centrado en el Usuario (UX/UI)*
 
 ### 🗣️ Declaraciones de Adopción Estratégica
 
-* 🏛️ **Declaración Institucional:** *"ADA es una plataforma educativa web que transforma la enseñanza de los Derechos y la Dignidad de las Mujeres mediante minijuegos interactivos organizados por grado, unidad y competencia, garantizando un aprendizaje activo desde cualquier navegador sin requerir instalación."*[cite: 2]
-* 👩‍🏫 **Declaración para Docentes:** *"Tu aliado pedagógico digital para fortalecer la enseñanza de los Derechos y la Dignidad de la Mujer: una herramienta lista para usar que dinamiza tus clases sin aumentar tu carga administrativa."*[cite: 2]
-* 👧 **Declaración para Estudiantes:** *"Aprende tus derechos jugando minijuegos, superando retos interactivamente y avanzando de nivel a tu propio ritmo."*[cite: 2]
+* 🏛️ **Declaración Institucional:** *"ADA es una plataforma educativa web que transforma la enseñanza de los Derechos y la Dignidad de las Mujeres mediante minijuegos interactivos organizados por grado, unidad y competencia, garantizando un aprendizaje activo desde cualquier navegador sin requerir instalación."*
+* 👩‍🏫 **Declaración para Docentes:** *"Tu aliado pedagógico digital para fortalecer la enseñanza de los Derechos y la Dignidad de la Mujer: una herramienta lista para usar que dinamiza tus clases sin aumentar tu carga administrativa."*
+* 👧 **Declaración para Estudiantes:** *"Aprende tus derechos jugando minijuegos, superando retos interactivamente y avanzando de nivel a tu propio ritmo."*
 
 ---
 
 ## 🧩 Perfiles de Usuario (Buyer Personas)
 
-### 👩‍🏫 Segmento Docente / Institucional: María Fernanda López (34 años)[cite: 2]
-* **Perfil:** Docente de 4.º Grado de Educación Primaria en escuela pública (10 años de experiencia)[cite: 2].
-* **Necesidad:** Requiere dinamizar sus clases con recursos atractivos sin gastar horas creando material interactivo desde cero[cite: 2].
-* **Dolor Principal:** Escaso tiempo para planificar, hardware escolar con recursos limitados o bloqueos administrativos[cite: 2].
-* **Solución ADA:** Plataforma web ejecutable desde el navegador que entrega secuencias de minijuegos alineados 100% al currículo oficial[cite: 2].
+### 👩‍🏫 Segmento Docente / Institucional: María Fernanda López (34 años).
+* **Perfil:** Docente de 4.º Grado de Educación Primaria en escuela pública (10 años de experiencia).
+* **Necesidad:** Requiere dinamizar sus clases con recursos atractivos sin gastar horas creando material interactivo desde cero.
+* **Dolor Principal:** Escaso tiempo para planificar, hardware escolar con recursos limitados o bloqueos administrativos.
+* **Solución ADA:** Plataforma web ejecutable desde el navegador que entrega secuencias de minijuegos alineados 100% al currículo oficial.
 
-### 👧 Segmento Estudiantil: Nazarena Alonso (9 años)[cite: 2]
-* **Perfil:** Estudiante de 4.º Grado de Educación Primaria[cite: 2].
-* **Necesidad:** Le gusta aprender mientras juega y avanzar de nivel sintiendo que resuelve retos reales[cite: 2].
-* **Dolor Principal:** Clases monótonas con exceso de texto teórico y falta de retroalimentación inmediata[cite: 2].
-* **Solución ADA:** Interfaz tipo videojuego con minijuegos dinámicos, recompensas inmediatas y seguimiento de progreso visual[cite: 2].
+### 👧 Segmento Estudiantil: Nazarena Alonso (9 años)
+* **Perfil:** Estudiante de 4.º Grado de Educación Primaria.
+* **Necesidad:** Le gusta aprender mientras juega y avanzar de nivel sintiendo que resuelve retos reales.
+* **Dolor Principal:** Clases monótonas con exceso de texto teórico y falta de retroalimentación inmediata.
+* **Solución ADA:** Interfaz tipo videojuego con minijuegos dinámicos, recompensas inmediatas y seguimiento de progreso visual.
 
 ---
 
 ## 📊 Posicionamiento Estratégico y Matriz Competitiva
 
-ADA ocupa un espacio de innovación único al combinar **inmersión lúdica, alineación curricular y cero barreras de instalación**[cite: 2].
+ADA ocupa un espacio de innovación único al combinar **inmersión lúdica, alineación curricular y cero barreras de instalación**.
 
 | Alternativa Evaluada | ¿Qué resuelve bien? | ¿Qué deja sin resolver? | Espacio de Innovación que ocupa ADA |
 | :--- | :--- | :--- | :--- |
