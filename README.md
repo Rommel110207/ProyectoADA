@@ -98,14 +98,10 @@ ADA se fundamenta en los principios de **Diseño Centrado en el Usuario (UX/UI)*
 ADA ocupa un espacio de innovación único al combinar **inmersión lúdica, alineación curricular y cero barreras de instalación**.
 
 | Alternativa Evaluada | ¿Qué resuelve bien? | ¿Qué deja sin resolver? | Espacio de Innovación que ocupa ADA |
-| --- | --- | --- | --- |
-| **Método Tradicional**<br>
-
-<br>*(Lecturas y fotocopias)* | Cobertura curricular básica sin costo tecnológico. | Motivación, retención de conceptos, interactividad y autonomía. | Convierte el texto teórico en **minijuegos interactivos contextualizados**. |
+| :--- | :--- | :--- | :--- |
+| **Método Tradicional** *(Lecturas y fotocopias)* | Cobertura curricular básica sin costo tecnológico. | Motivación, retención de conceptos, interactividad y autonomía. | Convierte el texto teórico en **minijuegos interactivos contextualizados**. |
 | **Software / Juegos Descargables** | Inmersión visual y jugabilidad alta. | Accesibilidad técnica; requiere instalación y hardware avanzado. | Entrega la misma inmersión pero **100% web y sin instalaciones**. |
-| **Plataformas de Cuestionarios**<br>
-
-<br>*(Kahoot, Google Forms)* | Evaluación rápida y ágil. | Profundidad conceptual, progresión curricular y simulación de situaciones. | **Evaluación integrada en minijuegos** orientados a valores y conductas. |
+| **Plataformas de Cuestionarios** *(Kahoot, Google Forms)* | Evaluación rápida y ágil. | Profundidad conceptual, progresión curricular y simulación de situaciones. | **Evaluación integrada en minijuegos** orientados a valores y conductas. |
 
 ---
 
