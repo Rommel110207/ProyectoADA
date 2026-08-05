@@ -128,9 +128,12 @@ ADA ocupa un espacio de innovación único al combinar **inmersión lúdica, ali
 
 ## 🎯 Objetivos SMART del Proyecto
 
-* 🎯 **Objetivo SMART 1 (Desarrollo):** Desarrollar, antes del **8 de octubre de 2026**, el MVP de ADA implementando navegación por grados (4.º a 11.º), unidades de aprendizaje, contenidos introductorios y al menos **3 minijuegos funcionales** accesibles desde navegador sin instalación.
-* 🧪 **Objetivo SMART 2 (Validación UX):** Validar la usabilidad del MVP mediante pruebas con **2 a 3 usuarios reales** (docentes y estudiantes) antes del **8 de octubre de 2026**, logrando una tasa de finalización de tareas de al menos **80%**.
-* 🏆 **Objetivo SMART 3 (Presentación):** Presentar, el **8 y 9 de octubre de 2026**, el MVP funcional junto a la documentación técnica y estratégica en la fase final del Hackathon Nicaragua 2026, cumpliendo el **100%** de los criterios del jurado.
+* 🎯 **Objetivo SMART 1 (Desarrollo):** Desarrollar el **Producto Mínimo Viable (MVP)** de la plataforma ADA, con arquitectura web accesible sin instalación y alineación curricular a la asignatura **'Derechos y Dignidad de la Mujer'**, para cumplir con el primer entregable clasificatorio del Hackathon Nicaragua 2026 en la primera semana de septiembre.
+
+
+* 🧪 **Objetivo SMART 2 (Validación UX):** Evaluar la **usabilidad del MVP** mediante pruebas moderadas con tres usuarios representativos (un docente y dos estudiantes), **asegurando una tasa de completitud del 80 % en tareas críticas**, con el fin de sistematizar la retroalimentación y ejecutar mejoras iterativas antes del 8 de octubre de 2026.
+
+* 🏆 **Objetivo SMART 3 (Presentación):** Consolidar la **viabilidad técnica, estratégica y de diseño del MVP de ADA**, mediante la entrega integral del expediente del proyecto, **demostrando el cumplimiento de la totalidad de los requisitos** de las bases del Hackathon Nicaragua 2026 para la defensa final ante el jurado los días 8 y 9 de octubre de 2026.
 
 ---
 
@@ -144,12 +147,42 @@ ADA ocupa un espacio de innovación único al combinar **inmersión lúdica, ali
 
 ## 💻 Tecnologías y Arquitectura
 
-* **Frontend:** HTML5, CSS3, JavaScript (o frameworks web modernos como React / Vue / Vite).
-* **Estilos & UI:** Frameworks CSS responsivos (Tailwind CSS / Bootstrap / CSS Modules).
-* **Motor de Juegos / Interactividad:** Canvas API, HTML5 Games JS, o librerías livianas de minijuegos (ej. Phaser / lógica custom JS).
-* **Despliegue & Hosting:** Vercel / Netlify / GitHub Pages.
+| Área | Tecnología |
+|---|---|
+| Lenguaje | JavaScript |
+| Entorno | Node.js 24 LTS |
+| Frontend | React |
+| Build | Vite |
+| Estilos | Tailwind CSS v3 LTS |
+| Rutas | React Router con HashRouter |
+| Backend / Base de datos / Auth | Supabase |
+| Hosting | Hostinger |
+| Control de versiones | Git + GitHub |
+| Diseño | Figma |
+| Gestión | Trello |
 
----
+
+## Tecnologías diferidas
+
+Estas herramientas no se instalan al inicio del proyecto:
+
+- `dnd-kit`: se evaluará para el minijuego de arrastrar y soltar.
+- `Lottie`: se evaluará para la mascota animada.
+- `Phaser`: fuera del MVP salvo que se requiera un juego tipo plataforma.
+- `Rive`: fuera del MVP.
+- `Framer Motion`: fuera del MVP.
+
+## Requisitos del entorno
+
+Antes de trabajar en el proyecto, cada desarrollador debe tener instalado:
+
+```bash
+node -v
+npm -v
+git --version
+
+```
+
 
 ## ⚡ Guía de Instalación y Ejecución Local
 
@@ -167,6 +200,9 @@ npm install
 
 # 4. Iniciar el servidor de desarrollo local
 npm run dev
+
+
+npm run build
 
 ```
 
