@@ -1,4 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
+  font-family: system-ui, Arial, sans-serif;
+  color:#1f2937;
+  background-color: #f8fafc;
   --text: #6b6375;
   --text-h: #08060d;
   --bg: #fff;
@@ -52,6 +59,8 @@
 
 body {
   margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
 }
 
 #root {
