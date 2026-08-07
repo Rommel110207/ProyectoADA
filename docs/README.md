@@ -184,6 +184,8 @@ git --version
 ```
 
 
+Sirven para confirmar que Node.js, npm y git estén instalados.
+
 ## ⚡ Guía de Instalación y Ejecución Local
 
 Sigue estos pasos para clonar e iniciar el entorno de desarrollo localmente:
@@ -198,11 +200,26 @@ cd ProyectoADA
 # 3. Instalación de dependencias (si aplica)
 npm install
 
-# 4. Iniciar el servidor de desarrollo local
+# 4. Instala React Router
+npm install react-router-dom 
+
+# 5. Instala Tailwind CSS v3 y herramientas necesarias para procesar estilos.
+npm install -D tailwindcss@3 postcss autoprefixer
+
+# 6. Crea los archivos de configuración de Tailwind y PostCSS.
+npx tailwindcss init -p
+
+# 6. Agrega soporte para generar builds compatibles con navegadores antiguos.
+npm install -D @vitejs/plugin-legacy terser
+
+# 7. Iniciar el servidor de desarrollo local
 npm run dev
 
-
+# 8. Genera la versión de producción en la carpeta dist/.
 npm run build
+
+# 9. Permite probar localmente la versión generada en dist/.
+npm run preview
 
 ```
 
