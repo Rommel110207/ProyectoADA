@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 function App() {
     return (
         <main className="min-h-screen bg-slate-50 text-slate-900">
@@ -5,6 +7,8 @@ function App() {
         <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">
             Hackathon Nicaragua 2026
         </p>
+
+        <h1 className="text-4xl font-bold text-indigo-700 bg-yellow-200 p-8">ADA</h1>
 
         <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
             ADA
@@ -18,7 +22,12 @@ function App() {
             <h2 className="text-xl font-semibold">
                 Estado del MVP
             </h2>
-
+            <Link to="/prueba" className="text-indigo-600 underline">
+                Ir a la página de prueba
+            </Link>
+            <p className="mt-2 text-slate-700">
+                El MVP se encuentra en un estado inicial, con las siguientes características:
+            </p>
             <ul className="mt-4 space-y-2 text-slate-700">
                 <li>Base React + Vite creada.</li>
                 <li>Tailwind CSS configurado.</li>
