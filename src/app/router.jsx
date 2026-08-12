@@ -1,10 +1,16 @@
-import { HashRouter } from 'react-router-dom'
+import { HashRouter, Routes, Route } from 'react-router-dom'
 import App from './App'
+import Prueba from './Prueba'
 
 function AppRouter() {
     return (
+        
         <HashRouter>
-            <App />
+            <Routes>
+            <Route path="/" element={<App />} />
+            <Route path="/prueba" element={<Prueba />} />
+            </Routes>
+
         </HashRouter>
     )
 }
