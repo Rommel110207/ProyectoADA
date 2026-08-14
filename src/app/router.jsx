@@ -1,18 +1,17 @@
-import { HashRouter, Routes, Route } from 'react-router-dom'
-import App from './App'
-import Prueba from './Prueba'
+import { HashRouter, Routes, Route } from "react-router-dom";
+import Login from "./Login";
+import App from "./App";
 
-function AppRouter() {
-    return (
+export default function AppRouter() {
+  return (
+    <HashRouter>
+      <Routes>
+        {/* Paso 1: Acceso a ADA */}
+        <Route path="/" element={<Login />} />
         
-        <HashRouter>
-            <Routes>
-            <Route path="/" element={<App />} />
-            <Route path="/prueba" element={<Prueba />} />
-            </Routes>
-
-        </HashRouter>
-    )
+        {/* Paso 2: Aprender con ADA (Inicio · Mi ruta) */}
+        <Route path="/dashboard" element={<App />} />
+      </Routes>
+    </HashRouter>
+  );
 }
-
-export default AppRouter
