@@ -3,130 +3,84 @@ import { useNavigate } from 'react-router-dom';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [tipoAcceso, setTipoAcceso] = useState(null); // null, 'estudiante', 'otro'
-  const [codigoEstudiante, setCodigoEstudiante] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const [password, setPassword] = useState('');
 
-  const handleLoginEstudiante = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (codigoEstudiante.trim() !== '') {
-      // Redirige a "Inicio · Mi ruta"
-      navigate('/dashboard');
-    }
+    navigate('/seleccion-grado');
   };
-
+  
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 p-4 font-sans text-slate-800">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl border-4 border-indigo-200">
-        
-        {/* LOGO DE ADA */}
-        <div className="text-center mb-6">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-3xl font-black text-white shadow-lg">
-            ADA
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 flex flex-col">
+      {/* Header */}
+      <header className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm">
+        <h1 className="text-xl font-black text-indigo-700 tracking-tight">ADA</h1>
+        <button 
+          onClick={() => navigate('/')} 
+          className="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors"
+        >
+          ← Volver
+        </button>
+      </header>
+
+      {/* Login Card */}
+      <main className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-3xl p-8 border-2 border-indigo-100 shadow-xl">
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-black text-slate-900">Iniciar sesión</h2>
+            <p className="text-xs font-extrabold text-indigo-600 uppercase tracking-wide mt-1">
+              Acceso como estudiante
+            </p>
           </div>
-          <h1 className="mt-3 text-2xl font-black text-indigo-900">Plataforma ADA</h1>
-          <p className="text-xs font-bold text-purple-600 uppercase tracking-wide">
-            Derechos y Dignidad de la Mujer
-          </p>
-        </div>
 
-        {/* DECISIÓN DEL FLUJOGRAMA: ¿Acceder como estudiante? */}
-        {tipoAcceso === null && (
-          <div className="space-y-4">
-            <h2 className="text-center text-lg font-bold text-slate-700">
-              ¿Cómo deseas ingresar hoy?
-            </h2>
-
-            {/* OPCIÓN SÍ: Estudiante */}
-            <button
-              onClick={() => setTipoAcceso('estudiante')}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold text-lg shadow-md border-b-4 border-indigo-700 transition-transform active:scale-95"
-            >
-              <span className="flex items-center gap-3">
-                <span className="text-3xl">👧</span>
-                <span>Soy Estudiante</span>
-              </span>
-              <span>→</span>
-            </button>
-
-            {/* OPCIÓN NO: Elegir otro acceso */}
-            <button
-              onClick={() => setTipoAcceso('otro')}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold text-base border-2 border-slate-300 transition-transform active:scale-95"
-            >
-              <span className="flex items-center gap-3">
-                <span className="text-2xl">👩‍🏫</span>
-                <span>Elegir otro acceso</span>
-              </span>
-              <span>→</span>
-            </button>
-          </div>
-        )}
-
-        {/* FORMULARIO 1: Iniciar Sesión como Estudiante */}
-        {tipoAcceso === 'estudiante' && (
-          <form onSubmit={handleLoginEstudiante} className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-indigo-900">Iniciar Sesión</h2>
-              <button
-                type="button"
-                onClick={() => setTipoAcceso(null)}
-                className="text-xs font-bold text-indigo-600 underline"
-              >
-                Volver
-              </button>
-            </div>
-
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">
-                Ingresa tu Nombre o Código:
+              <label className="block text-xs font-black text-slate-700 uppercase mb-1">
+                Correo o usuario
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ej. Nazarena 4to Grado"
-                value={codigoEstudiante}
-                onChange={(e) => setCodigoEstudiante(e.target.value)}
-                className="w-full rounded-2xl border-2 border-slate-300 p-3 text-center font-bold text-lg focus:border-indigo-500 focus:outline-none"
+                placeholder="Escribe tu correo o usuario"
+                value={usuario}
+                onChange={(e) => setUsuario(e.target.value)}
+                className="w-full rounded-2xl border-2 border-slate-200 p-3 text-sm font-semibold focus:border-indigo-500 focus:outline-none transition-all"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-black text-slate-700 uppercase mb-1">
+                Contraseña
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-2xl border-2 border-slate-200 p-3 text-sm font-semibold focus:border-indigo-500 focus:outline-none transition-all"
+              />
+              <div className="text-right mt-1">
+                <a href="#forgot" className="text-xs font-bold text-indigo-600 hover:underline">
+                  ¿Olvidaste tu contraseña?
+                </a>
+              </div>
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg border-b-4 border-emerald-700 transition-transform active:scale-95"
+              className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base rounded-2xl shadow-md border-b-4 border-indigo-800 transition-active active:scale-95 mt-2"
             >
-              ¡ENTRAR A APRENDER! 🚀
+              Entrar
             </button>
           </form>
-        )}
 
-        {/* FORMULARIO 2: Elegir otro acceso (Docente / Tutor) */}
-        {tipoAcceso === 'otro' && (
-          <div className="space-y-4 text-center">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-slate-800">Portal Docente / Tutor</h2>
-              <button
-                type="button"
-                onClick={() => setTipoAcceso(null)}
-                className="text-xs font-bold text-indigo-600 underline"
-              >
-                Volver
-              </button>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium">
-              🔑 Acceso administrativo para seguimiento académico y gestión de contenidos.
-            </div>
-
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="w-full py-3 rounded-2xl bg-slate-800 text-white font-extrabold text-sm hover:bg-slate-900"
-            >
-              Ingresar como Docente
-            </button>
-          </div>
-        )}
-
-      </div>
+          <p className="text-xs text-slate-400 text-center font-medium mt-6">
+            ¿Primera vez? <span className="text-slate-600 font-bold">Pide apoyo a tu docente.</span>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }
