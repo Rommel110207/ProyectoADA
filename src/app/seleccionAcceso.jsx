@@ -81,6 +81,20 @@ export default function SeleccionAcceso() {
             </div>
           </div>
         </div>
+
+        {/* Enlace a registro */}
+        <div className="mt-8 text-center">
+          <p className="text-sm text-slate-500 font-medium">
+            ¿No tienes cuenta?{' '}
+            <button
+              onClick={() => navigate('/registro')}
+              className="text-indigo-600 font-bold underline hover:text-indigo-700 transition-colors"
+            >
+              Regístrate aquí
+            </button>
+          </p>
+        </div>
+        
       </main>
 
       {}
