@@ -1,6 +1,7 @@
 import { HashRouter, Routes, Route } from "react-router-dom";
 import SeleccionAcceso from "./SeleccionAcceso";
 import Login from "./login";
+import Registro from "./registro";
 import Auditoria from './auditoria';
 import SeleccionGrado from "./SeleccionGrado";
 
@@ -14,6 +15,7 @@ export default function AppRouter() {
       <Routes>
         <Route path="/" element={<SeleccionAcceso />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Registro />} />
         <Route path="/auditoria" element={<Auditoria />} />
         <Route path="/seleccionGrado" element={<SeleccionGrado />} />
         <Route path="/panelDocente" element={<PanelDocente />} />
