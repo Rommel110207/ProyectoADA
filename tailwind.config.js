@@ -14,8 +14,8 @@ export default {
           'purple-hover': '#46248E',  // Al pasar
           'purple-pressed': '#2A1560', // Presionado
           'purple-disabled': '#ECEAFD', // Deshabilitado
-          turquoise: '#18AFA5',
-          'turquoise-accessible': '#087A75',
+          teal: '#18AFA5',
+          'teal-accessible': '#087A75',
           yellow: '#FFC857',
           night: '#202033',
 
