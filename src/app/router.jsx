@@ -17,8 +17,8 @@ export default function AppRouter() {
       <Routes>
         <Route path="/" element={<SeleccionAcceso />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/registro" element={<Registro />} />
-        <Route path="/auditoria" element={<Auditoria />} />
+        <Route path="/registro" element={<Registro/>} />
+        <Route path="/auditoria" element={<Auditoria/>} />
         <Route path="/seleccionGrado" element={<SeleccionGrado />} />
         <Route path="/panelDocente" element={<PanelDocente />} />
         <Route path="/panelAdmin" element={<PanelAdmin />} />
