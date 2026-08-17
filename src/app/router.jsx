@@ -25,7 +25,7 @@ const router = createHashRouter([
   { path: "/inicio", element: <RutaAprendizaje /> },
   { path: "/miaprendizaje", element: <RutaAprendizaje /> },
 
-  // --- RUTAS DE ADMINISTRACIÓN ---
+  
   { path: "/panelDocente", element: <PanelDocente /> },
   { path: "/auditoria", element: <Auditoria /> }
 ]);

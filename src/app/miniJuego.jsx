@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import MainLayout from '../components/layout/MainLayout';
+import MainLayout from '../components/layout/Mainlayout';
 
 export default function MiniJuego() {
   const navigate = useNavigate();
