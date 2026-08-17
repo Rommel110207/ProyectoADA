@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/layout/AuthLayout';
-
-
-import { iniciarSesion } from '../features/auth/authService'; 
+import { iniciarSesion, obtenerPerfilUsuario } from '../features/auth/authService';
+import { supabase } from '../lib/supabaseClient';
 
 export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  
   const [loading, setLoading] = useState(false);
   const [errorMensaje, setErrorMensaje] = useState(null);
 
@@ -18,29 +16,55 @@ export default function Login() {
     setLoading(true);
     setErrorMensaje(null);
 
-    // Llamada real al Supabase de tu amigo
-    const { data, error } = await iniciarSesion({ email, password });
+    try {
+      // 1. Validar usuario y contraseña
+      const { data, error } = await iniciarSesion({ email, password });
+      if (error) throw error;
 
-    setLoading(false);
+      // 2. Buscar el perfil en la base
+      const { data: perfil, error: perfilError } = await obtenerPerfilUsuario(data.user.id);
+      if (perfilError || !perfil) {
+        throw new Error("No se pudo obtener el perfil del usuario.");
+      }
 
-    if (error) {
-      setErrorMensaje("Correo o contraseña incorrectos. ¡Inténtalo de nuevo!");
-    } else {
-      navigate('/seleccionGrado'); 
+      // 3. Validar si la cuenta está activa
+      if (perfil.activo === false) {
+        await supabase.auth.signOut();
+        setErrorMensaje("Tu cuenta está siendo revisada. Espera a que un administrador la active.");
+        return;
+      }
+
+      // 4. Redirección basada en el rol de la base de datos
+      if (perfil.tipousuario === 'ESTUDIANTE') {
+        navigate('/seleccionGrado');
+      } else if (perfil.tipousuario === 'DOCENTE') {
+        navigate('/panelDocente');
+      } else if (perfil.tipousuario === 'ADMINISTRADOR') {
+        navigate('/panelAdmin');
+      } else if (perfil.tipousuario === 'AUDITOR') {
+        navigate('/auditoria');
+      } else {
+        throw new Error("Rol de usuario desconocido.");
+      }
+    } catch (err) {
+      setErrorMensaje(err.message || "Correo o contraseña incorrectos. ¡Inténtalo de nuevo!");
+      await supabase.auth.signOut();
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <AuthLayout>
       <div className="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 w-full max-w-md">
-        
+
         <div className="text-center mb-8">
           <h1 className="text-3xl font-extrabold text-ada-purple mb-2">ADA</h1>
           <p className="text-slate-500 text-sm font-bold">Tu voz, tu poder, tus derechos.</p>
         </div>
 
         {errorMensaje && (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm font-bold text-center">
+          <div className="mb-6 bg-ada-error-bg border border-ada-error/20 text-ada-error-text px-4 py-3 rounded-xl text-sm font-bold text-center">
             {errorMensaje}
           </div>
         )}
@@ -70,11 +94,11 @@ export default function Login() {
             />
           </div>
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={loading}
             className={`w-full text-white font-bold py-3 md:py-4 rounded-full transition-colors shadow-sm mt-4 ${
-              loading ? 'bg-indigo-400 cursor-not-allowed' : 'bg-ada-purple hover:bg-indigo-700'
+              loading ? 'bg-ada-purple/60 cursor-not-allowed' : 'bg-ada-purple hover:bg-ada-purple-hover'
             }`}
           >
             {loading ? 'Iniciando sesión...' : 'Entrar'}

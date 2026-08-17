@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import logoHorizontal from '../assets/logo-ada-horizontal.svg'; 
+import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 
 export default function SeleccionAcceso() {
   const navigate = useNavigate();
@@ -100,7 +100,7 @@ export default function SeleccionAcceso() {
       {}
       <footer className="py-8 text-center text-sm text-slate-500 font-medium">
         ¿Eres administrador o auditor?{' '}
-        <button 
+        <button
           onClick={() => navigate('/login')}
           className="text-slate-500 font-bold underline hover:text-indigo-600 transition-colors"
         >

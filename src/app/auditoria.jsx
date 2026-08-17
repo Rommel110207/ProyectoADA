@@ -1,5 +1,5 @@
 import React from 'react';
-import MainLayout from '../components/layout/MainLayout';
+import MainLayout from '../components/layout/Mainlayout';
 
 export default function Auditoria() {
   // Datos simulados de registros del sistema
