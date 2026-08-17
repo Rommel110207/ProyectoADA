@@ -64,7 +64,7 @@ export default function Login() {
         </div>
 
         {errorMensaje && (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm font-bold text-center">
+          <div className="mb-6 bg-ada-error-bg border border-ada-error/20 text-ada-error-text px-4 py-3 rounded-xl text-sm font-bold text-center">
             {errorMensaje}
           </div>
         )}
@@ -98,7 +98,7 @@ export default function Login() {
             type="submit"
             disabled={loading}
             className={`w-full text-white font-bold py-3 md:py-4 rounded-full transition-colors shadow-sm mt-4 ${
-              loading ? 'bg-indigo-400 cursor-not-allowed' : 'bg-ada-purple hover:bg-indigo-700'
+              loading ? 'bg-ada-purple/60 cursor-not-allowed' : 'bg-ada-purple hover:bg-ada-purple-hover'
             }`}
           >
             {loading ? 'Iniciando sesión...' : 'Entrar'}

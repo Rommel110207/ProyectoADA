@@ -4,26 +4,30 @@ import { supabase } from '../../lib/supabaseClient';
 export const obtenerUsuariosPendientes = async () => {
     const { data, error } = await supabase
     .from('perfilusuario')
-    .select('idusuario, nombre, tipousuario, fecharegistro') // Ajusta las columnas según tu tabla
+    .select('idusuario, nombre, tipousuario')
     .eq('activo', false)
-    .order('fecharegistro', { ascending: true }); // Los más antiguos primero
+    .order('nombre', { ascending: true });
 
     if (error) throw error;
     return data;
 };
 
 // 2. Ejecutar la función de aprobación de la base de datos
-export const aprobarUsuario = async (idUsuario, tipoUsuario) => {
-  // Según tu reporte, tienes funciones separadas por rol en Postgres
-    const nombreFuncion = tipoUsuario === 'ESTUDIANTE'
-    ? 'aprobar_perfil_estudiante'
-    : 'aprobar_perfil_docente';
+// datosAdicionales: { idGrupo } para ESTUDIANTE, o { colegio } para DOCENTE
+export const aprobarUsuario = async (idUsuario, tipoUsuario, datosAdicionales = {}) => {
+    if (tipoUsuario === 'ESTUDIANTE') {
+        const { error } = await supabase.rpc('aprobar_perfil_estudiante', {
+            p_idusuario: idUsuario,
+            p_idgrupo: datosAdicionales.idGrupo,
+        });
+        if (error) throw error;
+    } else {
+        const { error } = await supabase.rpc('aprobar_perfil_docente', {
+            p_idusuario: idUsuario,
+            p_colegio: datosAdicionales.colegio ?? null,
+        });
+        if (error) throw error;
+    }
 
-  // Llamamos a la función segura (RPC) en Supabase
-    const { error } = await supabase.rpc(nombreFuncion, {
-        p_idusuario: idUsuario // Verifica que este sea el nombre exacto del parámetro en Postgres
-    });
-
-    if (error) throw error;
     return true;
 };

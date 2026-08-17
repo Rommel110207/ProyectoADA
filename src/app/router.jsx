@@ -8,6 +8,8 @@ import SeleccionGrado from "./SeleccionGrado";
 import PanelDocente from './panelDocente';     // Revisa que coincida mayúsculas/minúsculas
 import App from "./App";
 
+// import PanelAdmin from './panelAdmin'; // Pendiente: crear el componente del panel de administrador
+
 
 export default function AppRouter() {
   return (
@@ -19,6 +21,7 @@ export default function AppRouter() {
         <Route path="/auditoria" element={<Auditoria />} />
         <Route path="/seleccionGrado" element={<SeleccionGrado />} />
         <Route path="/panelDocente" element={<PanelDocente />} />
+        {/* <Route path="/panelAdmin" element={<PanelAdmin />} /> */}
         <Route path="/dashboard" element={<App />} />
       </Routes>
     </HashRouter>
