@@ -47,8 +47,8 @@ export default function Auditoria() {
           </div>
 
           <div className="flex gap-3 w-full sm:w-auto">
-            <select 
-              value={departamento} 
+            <select
+              value={departamento}
               onChange={(e) => setDepartamento(e.target.value)}
               className="bg-slate-100 border border-slate-300 font-bold text-xs rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-indigo-500"
             >
@@ -58,7 +58,7 @@ export default function Auditoria() {
               <option value="Matagalpa">Matagalpa</option>
             </select>
 
-            <button 
+            <button
               onClick={handleExportar}
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow border-b-2 border-emerald-800 transition-all active:scale-95 flex items-center gap-2"
             >

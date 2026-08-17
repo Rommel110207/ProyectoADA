@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 
+import { iniciarSesion, obtenerPerfilUsuario } from '../features/auth/authService';
+import { supabase } from '../lib/supabaseClient';
+
+
 export default function Login() {
   const navigate = useNavigate();
   
@@ -9,31 +13,64 @@ export default function Login() {
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   // Función que decide a dónde ir según la contraseña
   const handleLogin = (e) => {
     e.preventDefault(); // Evita que la página se recargue
-
     // Limpiamos errores previos
     setError('');
+    setIsLoading(true); //Bloqueamos el boton
 
-    // Lógica de redirección basada en credenciales
-    if (usuario === 'estudiante' && password === '1234') {
-      navigate('/seleccionGrado');
-    } 
-    else if (usuario === 'docente' && password === '5678') {
-      navigate('/panelDocente');
-    } 
-    else if (usuario === 'admin' && password === 'admin') {
-      navigate('/auditoria');
-    } 
-    else {
-      // Si escriben mal la contraseña, mostramos error
-      setError('Usuario o contraseña incorrectos. Intenta de nuevo.');
+    try {
+
+      //1. Validar el usuario y contraseña
+      const { user, error: authError } = iniciarSesion(usuario, password);
+      if (authError) throw authError;
+      if (!user) throw new Error("No se pudo validar el usuario.");
+
+      //2. Buscar el perfil en la base
+      const perfil = await obtenerPerfilUsuario(user.id);
+
+      if (!perfil) {
+        throw new Error("No se pudo obtener el perfil del usuario.");
+      }
+
+      
+      //3. Validar si la cuenta está activa
+      if (perfil.activo === false) {
+        alert("Tu cuenta ha sido registrada y está siendo revisada. Por favor, espera a que un administrador la active.");
+        await supabase.auth.signOut(); // Cierra la sesión si la cuenta no está activa
+        setIsLoading(false);
+        return;
+      }
+
+      
+      // 4. Redirección basada en el rol de la base de datos
+      if (perfil.tipousuario === 'ESTUDIANTE') {
+        navigate('/seleccionGrado');
+      }
+      else if (perfil.tipousuario === 'DOCENTE') {
+        navigate('/panelDocente');
+      }
+      else if (perfil.tipousuario === 'ADMINISTRADOR') {
+        navigate('/panelAdmin'); // <- Ruta nueva para el administrador
+      }
+      else if (perfil.tipousuario === 'AUDITOR') {
+        navigate('/auditoria'); // <- Ruta exclusiva para el auditor
+      } else {
+        throw new Error("Rol de usuario desconocido.");
+      }
+
+    } catch (error) {
+      setError(error.message || 'Usuario o contraseña incorrectos. Por favor, inténtalo de nuevo.');
+      await supabase.auth.signOut(); // Cierra la sesión si hay un error
+    } finally {
+      setIsLoading(false); // Desbloqueamos el boton
     }
   };
 
-  return (
+  return   (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6">
       <div className="max-w-md w-full bg-white rounded-3xl p-8 border-2 border-slate-200 shadow-xl shadow-slate-200/50">
         
