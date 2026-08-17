@@ -1,111 +1,87 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import logoHorizontal from '../assets/logo-ada-horizontal.svg';
+import AuthLayout from '../components/layout/AuthLayout';
+
+
+import { iniciarSesion } from '../features/auth/authService'; 
 
 export default function Login() {
   const navigate = useNavigate();
-  
-  // Estados para guardar lo que el usuario escribe
-  const [usuario, setUsuario] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  
+  const [loading, setLoading] = useState(false);
+  const [errorMensaje, setErrorMensaje] = useState(null);
 
-  // Función que decide a dónde ir según la contraseña
-  const handleLogin = (e) => {
-    e.preventDefault(); // Evita que la página se recargue
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMensaje(null);
 
-    // Limpiamos errores previos
-    setError('');
+    // Llamada real al Supabase de tu amigo
+    const { data, error } = await iniciarSesion({ email, password });
 
-    // Lógica de redirección basada en credenciales
-    if (usuario === 'estudiante' && password === '1234') {
-      navigate('/seleccionGrado');
-    } 
-    else if (usuario === 'docente' && password === '5678') {
-      navigate('/panelDocente');
-    } 
-    else if (usuario === 'admin' && password === 'admin') {
-      navigate('/auditoria');
-    } 
-    else {
-      // Si escriben mal la contraseña, mostramos error
-      setError('Usuario o contraseña incorrectos. Intenta de nuevo.');
+    setLoading(false);
+
+    if (error) {
+      setErrorMensaje("Correo o contraseña incorrectos. ¡Inténtalo de nuevo!");
+    } else {
+      navigate('/seleccionGrado'); 
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6">
-      <div className="max-w-md w-full bg-white rounded-3xl p-8 border-2 border-slate-200 shadow-xl shadow-slate-200/50">
+    <AuthLayout>
+      <div className="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 w-full max-w-md">
         
-        {/* Logo y Encabezado */}
-        <div className="flex flex-col items-center mb-8">
-          <img src={logoHorizontal} alt="ADA Logo" className="h-12 w-auto mb-6" />
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Iniciar Sesión</h2>
-          <p className="text-sm text-slate-500 font-medium mt-1 text-center">
-            Ingresa tus credenciales para continuar
-          </p>
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-extrabold text-ada-purple mb-2">ADA</h1>
+          <p className="text-slate-500 text-sm font-bold">Tu voz, tu poder, tus derechos.</p>
         </div>
 
-        {/* Formulario */}
-        <form onSubmit={handleLogin} className="space-y-5">
-          
-          {/* Campo Usuario */}
+        {errorMensaje && (
+          <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm font-bold text-center">
+            {errorMensaje}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-              Usuario
-            </label>
-            <input 
-              type="text" 
-              value={usuario}
-              onChange={(e) => setUsuario(e.target.value)}
-              className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-700 font-bold focus:outline-none focus:border-indigo-500 transition-colors"
-              placeholder="Ej: estudiante"
+            <label className="block text-sm font-bold text-slate-700 mb-2">Correo Electrónico</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="ejemplo@correo.com"
+              className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-ada-purple focus:border-transparent transition-all bg-slate-50 text-slate-700"
               required
             />
           </div>
 
-          {/* Campo Contraseña */}
           <div>
-            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-              Contraseña
-            </label>
-            <input 
-              type="password" 
+            <label className="block text-sm font-bold text-slate-700 mb-2">Contraseña</label>
+            <input
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-700 font-bold focus:outline-none focus:border-indigo-500 transition-colors"
               placeholder="••••••••"
+              className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-ada-purple focus:border-transparent transition-all bg-slate-50 text-slate-700"
               required
             />
           </div>
 
-          {/* Mensaje de Error */}
-          {error && (
-            <div className="bg-red-50 text-red-600 text-xs font-bold p-3 rounded-lg text-center border border-red-200">
-              {error}
-            </div>
-          )}
-
-          {/* Botón de Ingreso */}
           <button 
-            type="submit"
-            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-4 rounded-xl shadow-md border-b-4 border-indigo-800 active:scale-95 transition-all mt-4"
+            type="submit" 
+            disabled={loading}
+            className={`w-full text-white font-bold py-3 md:py-4 rounded-full transition-colors shadow-sm mt-4 ${
+              loading ? 'bg-indigo-400 cursor-not-allowed' : 'bg-ada-purple hover:bg-indigo-700'
+            }`}
           >
-            Entrar a la Plataforma
+            {loading ? 'Iniciando sesión...' : 'Entrar'}
           </button>
-
         </form>
 
-        <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-          <button 
-            onClick={() => navigate('/')} 
-            className="text-xs font-bold text-slate-500 hover:text-indigo-600 transition-colors"
-          >
-            ← Volver al inicio
-          </button>
-        </div>
-
       </div>
-    </div>
+    </AuthLayout>
   );
 }
