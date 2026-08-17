@@ -1,88 +1,128 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import MainLayout from '../components/layout/MainLayout';
 
-export default function Minijuego() {
+export default function MiniJuego() {
   const navigate = useNavigate();
+  const [preguntaActualIndex, setPreguntaActualIndex] = useState(0);
   const [opcionSeleccionada, setOpcionSeleccionada] = useState(null);
 
-  const opciones = [
-    { id: 'A', texto: 'A. Guardarlo y no decir nada', correcta: false },
-    { id: 'B', texto: 'B. Hablar con un adulto de confianza', correcta: true },
-    { id: 'C', texto: 'C. Ignorar lo que siento', correcta: false },
+ 
+  const preguntas = [
+    {
+      id: 1,
+      texto: "Si en la escuela se está formando un equipo para un concurso de ciencias, ¿quienes tienen derecho a participar?",
+      opciones: [
+        { id: 'A', valor: 'Solo los niños, porque se les dan mejor las ciencias.' },
+        { id: 'B', valor: 'Niñas y niños por igual, todos tenemos las mismas capacidades.' },
+        { id: 'C', valor: 'Solo las niñas, para compensar el pasado.' },
+        { id: 'D', valor: 'Solo los maestros pueden decidir quién tiene talento.' }
+      ]
+    },
+    {
+      id: 2,
+      texto: "Un compañero en clase dice que las niñas no deberían jugar fútbol en el recreo. ¿Cuál es la respuesta correcta?",
+      opciones: [
+        { id: 'A', valor: 'Tiene razón, los deportes en la cancha son solo para niños.' },
+        { id: 'B', valor: 'Las niñas deben jugar únicamente cuando ningún niño quiera la cancha.' },
+        { id: 'C', valor: 'Todos los deportes son para cualquier persona, sin importar su género.' },
+        { id: 'D', valor: 'Hay que dejar de jugar fútbol para no pelear.' }
+      ]
+    },
+    {
+      id: 3,
+      texto: "¿Qué significa el concepto de 'Dignidad' cuando hablamos de derechos humanos?",
+      opciones: [
+        { id: 'A', valor: 'Ganar un trofeo o medalla importante en la escuela.' },
+        { id: 'B', valor: 'El valor único de cada persona por el simple hecho de existir, mereciendo respeto siempre.' },
+        { id: 'C', valor: 'Tener más privilegios o beneficios que los demás.' },
+        { id: 'D', valor: 'Obedecer todas las normas sin opinar.' }
+      ]
+    },
+    {
+      id: 4,
+      texto: "Históricamente, ¿por qué es tan importante recordar a mujeres científicas, líderes y artistas?",
+      opciones: [
+        { id: 'A', valor: 'Porque demuestra que las mujeres siempre han sido capaces de cambiar el mundo cuando tienen espacio.' },
+        { id: 'B', valor: 'Porque es una regla obligatoria del libro de historia.' },
+        { id: 'C', valor: 'Solo para memorizar sus nombres en los exámenes.' },
+        { id: 'D', valor: 'Para demostrar que las mujeres eran mejores que los hombres.' }
+      ]
+    }
   ];
 
-  const handleResponder = () => {
-    if (opcionSeleccionada) {
-      navigate('/resultado');
+  const pregunta = preguntas[preguntaActualIndex];
+
+  const handleSiguiente = () => {
+    if (preguntaActualIndex < preguntas.length - 1) {
+      setPreguntaActualIndex(preguntaActualIndex + 1);
+      setOpcionSeleccionada(null);
+    } else {
+      navigate('/perfil');
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 flex flex-col">
-      <header className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm">
-        <h1 className="text-xl font-black text-indigo-700 tracking-tight">ADA</h1>
-        <button onClick={() => navigate('/contenido')} className="text-xs font-bold text-slate-500 hover:text-red-600">
-          Salir de actividad ✖
-        </button>
-      </header>
+    <MainLayout>
+      <div className="flex flex-col items-center justify-center w-full mt-4 md:mt-8">
+        
+        {/* Barra de Progreso del Reto */}
+        <div className="w-full max-w-2xl mb-8 flex items-center justify-between">
+          <span className="text-slate-500 font-bold text-sm">
+            Reto {preguntaActualIndex + 1} de {preguntas.length}
+          </span>
+          <div className="flex-1 mx-4 h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-ada-teal rounded-full transition-all duration-300" 
+              style={{ width: `${((preguntaActualIndex + 1) / preguntas.length) * 100}%` }}
+            ></div>
+          </div>
+          <span className="text-ada-teal font-extrabold">⭐ {(preguntaActualIndex + 1) * 100} pts</span>
+        </div>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto p-6 flex flex-col justify-between">
-        <div>
-          <span className="text-xs font-black text-purple-600 uppercase tracking-wide">Minijuego · Decisiones seguras</span>
-          <h2 className="text-2xl font-black text-slate-900 mt-1 mb-6">Escoge la respuesta que mejor cuida tus derechos.</h2>
+        {/* Tarjeta de la Pregunta */}
+        <div className="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 w-full max-w-2xl text-center mb-8">
+          <h2 className="text-xl md:text-2xl font-extrabold text-slate-800 mb-8 leading-snug">
+            {pregunta.texto}
+          </h2>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Situación / Pregunta */}
-            <div className="lg:col-span-2 bg-white rounded-3xl p-6 border-2 border-indigo-100 shadow-md">
-              <div className="bg-purple-50 rounded-2xl h-48 flex items-center justify-center border border-purple-200 mb-6 text-center p-4">
-                <span className="text-5xl">👭🏽❓</span>
-              </div>
-              <p className="text-xl font-bold text-slate-800">
-                Una compañera te pide que guardes un secreto que te hace sentir incómoda. ¿Qué puedes hacer?
-              </p>
-            </div>
-
-            {/* Opciones */}
-            <div className="bg-white rounded-3xl p-6 border-2 border-indigo-100 shadow-md flex flex-col justify-between">
-              <div>
-                <h3 className="text-base font-black text-slate-900 mb-4">Elige una opción</h3>
-                <div className="space-y-3">
-                  {opciones.map((op) => (
-                    <button
-                      key={op.id}
-                      onClick={() => setOpcionSeleccionada(op.id)}
-                      className={`w-full text-left p-4 rounded-2xl border-2 font-bold text-sm transition-all ${
-                        opcionSeleccionada === op.id
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-900 shadow-sm'
-                          : 'border-slate-200 hover:border-indigo-300 text-slate-700'
-                      }`}
-                    >
-                      {op.texto}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                onClick={handleResponder}
-                disabled={!opcionSeleccionada}
-                className={`mt-6 w-full py-3.5 rounded-2xl font-black text-base shadow-md border-b-4 transition-all active:scale-95 ${
-                  opcionSeleccionada
-                    ? 'bg-emerald-500 hover:bg-emerald-600 border-emerald-700 text-white'
-                    : 'bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed'
-                }`}
-              >
-                Responder
-              </button>
-            </div>
+          <div className="grid grid-cols-1 gap-4">
+            {pregunta.opciones.map((opcion) => {
+              const isSelected = opcionSeleccionada === opcion.id;
+              return (
+                <button
+                  key={opcion.id}
+                  onClick={() => setOpcionSeleccionada(opcion.id)}
+                  className={`py-4 px-6 text-left rounded-2xl text-lg font-bold border-2 transition-all duration-200 ${
+                    isSelected 
+                      ? 'border-ada-purple bg-ada-lightPurple text-ada-purple shadow-md' 
+                      : 'border-slate-100 bg-white text-slate-600 hover:border-ada-purple/40'
+                  }`}
+                >
+                  <span className="inline-block mr-3 text-slate-400 text-sm font-black">{opcion.id})</span>
+                  {opcion.valor}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Banner Feedback Informativo */}
-        <div className="bg-indigo-50 rounded-2xl p-4 border border-indigo-200 text-xs font-medium text-indigo-900 mt-6">
-          <strong>Pista de Adi:</strong> Después de responder, ADA explica por qué la opción protege tus derechos.
+        {}
+        <div className="w-full max-w-2xl flex justify-end">
+          <button 
+            onClick={handleSiguiente}
+            disabled={!opcionSeleccionada}
+            className={`px-10 py-4 rounded-full font-bold text-lg shadow-sm transition-all duration-300 ${
+              opcionSeleccionada 
+                ? 'bg-ada-purple text-white hover:bg-indigo-700 hover:shadow-md' 
+                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+            }`}
+          >
+            {preguntaActualIndex < preguntas.length - 1 ? 'Siguiente pregunta →' : 'Finalizar y ver logros 🏆'}
+          </button>
         </div>
-      </main>
-    </div>
+
+      </div>
+    </MainLayout>
   );
 }
