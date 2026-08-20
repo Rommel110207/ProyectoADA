@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import logoAda from '../assets/logo-ada-vertical.svg';
 import AuthLayout from '../components/layout/AuthLayout';
 import { iniciarSesion, obtenerPerfilUsuario } from '../features/auth/authService';
 import { supabase } from '../lib/supabaseClient';
@@ -79,11 +80,16 @@ export default function Login() {
   return (
     <AuthLayout>
       <div className="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 w-full max-w-md">
+        
 
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-extrabold text-ada-purple mb-2">ADA</h1>
+          <div className="flex justify-center mb-3">
+            <img src={logoAda} alt="Logo ADA" className="h-24 w-auto" />
+          </div>
           <p className="text-slate-500 text-sm font-bold">{tituloAcceso}</p>
         </div>
+
+        
 
         {errorMensaje && (
           <div className="mb-6 bg-ada-error-bg border border-ada-error/20 text-ada-error-text px-4 py-3 rounded-xl text-sm font-bold text-center">
@@ -115,6 +121,7 @@ export default function Login() {
               required
             />
           </div>
+          
 
           <button
             type="submit"
