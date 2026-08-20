@@ -45,7 +45,7 @@ export default function SeleccionAcceso() {
                 👧🏻
               </div>
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate('/login', { state: { rolEsperado: 'ESTUDIANTE' } })}
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3 px-4 rounded-xl shadow-md border-b-4 border-indigo-800 active:scale-95 transition-all"
               >
                 Soy estudiante
@@ -73,7 +73,7 @@ export default function SeleccionAcceso() {
                 👩‍🏫
               </div>
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate('/login', { state: { rolEsperado: 'DOCENTE' } })}
                 className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3 px-4 rounded-xl shadow-md border-b-4 border-slate-950 active:scale-95 transition-all"
               >
                 Soy docente
@@ -101,10 +101,14 @@ export default function SeleccionAcceso() {
       <footer className="py-8 text-center text-sm text-slate-500 font-medium">
         ¿Eres administrador o auditor?{' '}
         <button
-          onClick={() => navigate('/login')}
+
+          onClick={() => navigate('/login', { state: { rolEsperado: ['ADMINISTRADOR', 'AUDITOR'] } })}
+          
           className="text-slate-500 font-bold underline hover:text-indigo-600 transition-colors"
         >
+
           Acceso institucional
+          
         </button>
       </footer>
     </div>
