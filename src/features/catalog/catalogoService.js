@@ -10,3 +10,50 @@ export const obtenerGrupos = async () => {
     if (error) throw error;
     return data;
 };
+
+// Catálogo de grados (4to primaria a 11vo secundaria)
+export const obtenerGrados = async () => {
+    const { data, error } = await supabase
+        .from('grado')
+        .select('idgrado, nombregrado, niveleducativo')
+        .order('idgrado', { ascending: true });
+
+    if (error) throw error;
+    return data;
+};
+
+// Unidades de un grado, en el orden en que deben cursarse
+export const obtenerUnidadesPorGrado = async (idGrado) => {
+    const { data, error } = await supabase
+        .from('unidad')
+        .select('idunidad, titulo, orden')
+        .eq('idgrado', idGrado)
+        .order('orden', { ascending: true });
+
+    if (error) throw error;
+    return data;
+};
+
+// Competencias de una unidad, en orden
+export const obtenerCompetenciasPorUnidad = async (idUnidad) => {
+    const { data, error } = await supabase
+        .from('competencia')
+        .select('idcompetencia, descripcion, orden')
+        .eq('idunidad', idUnidad)
+        .order('orden', { ascending: true });
+
+    if (error) throw error;
+    return data;
+};
+
+// Minijuegos de una competencia
+export const obtenerMinijuegosPorCompetencia = async (idCompetencia) => {
+    const { data, error } = await supabase
+        .from('minijuego')
+        .select('idminijuego, titulo, tipomecanica, puntosrecompensa, rutajuego')
+        .eq('idcompetencia', idCompetencia)
+        .order('idminijuego', { ascending: true });
+
+    if (error) throw error;
+    return data;
+};

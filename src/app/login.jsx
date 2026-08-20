@@ -1,11 +1,26 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import AuthLayout from '../components/layout/AuthLayout';
 import { iniciarSesion, obtenerPerfilUsuario } from '../features/auth/authService';
 import { supabase } from '../lib/supabaseClient';
 
+const TITULOS_ACCESO = {
+  ESTUDIANTE: 'Acceso Estudiante',
+  DOCENTE: 'Acceso Docente',
+};
+
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const rolEsperado = location.state?.rolEsperado; // string, array de strings, o undefined
+  const rolesPermitidos = rolEsperado
+    ? (Array.isArray(rolEsperado) ? rolEsperado : [rolEsperado])
+    : null;
+
+  const tituloAcceso = Array.isArray(rolEsperado)
+    ? 'Acceso Institucional'
+    : TITULOS_ACCESO[rolEsperado] || 'Iniciar Sesión';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +49,14 @@ export default function Login() {
         return;
       }
 
-      // 4. Redirección basada en el rol de la base de datos
+      // 4. El guardia de seguridad: la puerta por la que entró debe coincidir con su rol real
+      if (rolesPermitidos && !rolesPermitidos.includes(perfil.tipousuario)) {
+        await supabase.auth.signOut();
+        setErrorMensaje('Tus credenciales son correctas, pero esta no es tu puerta de acceso.');
+        return;
+      }
+
+      // 5. Redirección basada en el rol de la base de datos
       if (perfil.tipousuario === 'ESTUDIANTE') {
         navigate('/seleccionGrado');
       } else if (perfil.tipousuario === 'DOCENTE') {
@@ -60,7 +82,7 @@ export default function Login() {
 
         <div className="text-center mb-8">
           <h1 className="text-3xl font-extrabold text-ada-purple mb-2">ADA</h1>
-          <p className="text-slate-500 text-sm font-bold">Tu voz, tu poder, tus derechos.</p>
+          <p className="text-slate-500 text-sm font-bold">{tituloAcceso}</p>
         </div>
 
         {errorMensaje && (
