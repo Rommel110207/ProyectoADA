@@ -1,16 +1,55 @@
-import { HashRouter, Routes, Route } from "react-router-dom";
-import Login from "./Login";
-import App from "./App";
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+
+import SeleccionAcceso from './seleccionAcceso';
+import Login from './login';
+import Registro from './registro';
+import SeleccionGrado from './seleccionGrado';
+import RutaAprendizaje from './RutaAprendizaje';
+import ContenidoEducativo from './ContenidoEducativo';
+import MiniJuego from './miniJuego';
+import ResultadoActividad from './resultadoActividad';
+import PerfilProgreso from './perfilProgreso';
+import PanelDocente from './panelDocente';
+import PanelAdmin from './panelAdmin';
+import Auditoria from './auditoria';
 
 export default function AppRouter() {
   return (
     <HashRouter>
       <Routes>
-        {/* Paso 1: Acceso a ADA */}
-        <Route path="/" element={<Login />} />
-        
-        {/* Paso 2: Aprender con ADA (Inicio · Mi ruta) */}
-        <Route path="/dashboard" element={<App />} />
+        {/* 1. Entrada Principal: ¿Cómo quiere acceder? */}
+        <Route path="/" element={<SeleccionAcceso />} />
+        <Route path="/seleccionAcceso" element={<SeleccionAcceso />} />
+
+        {/* 2. Login y Registro */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Registro />} />
+
+        {/* 3. Flujo Estudiante y Grados */}
+        <Route path="/seleccionGrado" element={<SeleccionGrado />} />
+        <Route path="/rutaAprendizaje" element={<RutaAprendizaje />} />
+        <Route path="/ruta" element={<RutaAprendizaje />} />
+        <Route path="/inicio" element={<RutaAprendizaje />} />
+
+        {/* Contenidos y Actividades */}
+        <Route path="/contenido-educativo" element={<ContenidoEducativo />} />
+        <Route path="/contenido" element={<ContenidoEducativo />} />
+        <Route path="/aprendizaje" element={<ContenidoEducativo />} />
+
+        <Route path="/miniJuego" element={<MiniJuego />} />
+        <Route path="/minijuego" element={<MiniJuego />} />
+        <Route path="/resultadoActividad" element={<ResultadoActividad />} />
+
+        <Route path="/perfil" element={<PerfilProgreso />} />
+        <Route path="/logros" element={<PerfilProgreso />} />
+
+        {/* 4. Vistas Docente, Admin y Auditoría */}
+        <Route path="/panelDocente" element={<PanelDocente />} />
+        <Route path="/panelAdmin" element={<PanelAdmin />} />
+        <Route path="/auditoria" element={<Auditoria />} />
+
+        {/* Fallback de seguridad a Selección de Acceso */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
   );

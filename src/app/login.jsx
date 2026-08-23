@@ -1,132 +1,153 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import logoHorizontal from '../assets/logo-ada-horizontal.svg';
+import { supabase } from '../lib/supabaseClient';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [tipoAcceso, setTipoAcceso] = useState(null); // null, 'estudiante', 'otro'
-  const [codigoEstudiante, setCodigoEstudiante] = useState('');
+  const location = useLocation();
+  const rolSeleccionado = location.state?.rol || 'estudiante';
 
-  const handleLoginEstudiante = (e) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  // Configuración de interfaz según el tipo de usuario
+  const configRol = {
+    estudiante: {
+      titulo: 'Acceso Estudiante',
+      badge: 'Aprende',
+      colorBadge: 'bg-indigo-50 text-indigo-600',
+      colorBoton: 'bg-indigo-600 hover:bg-indigo-700',
+      destino: '/seleccionGrado'
+    },
+    docente: {
+      titulo: 'Acceso Docente',
+      badge: 'Gestión',
+      colorBadge: 'bg-emerald-50 text-emerald-600',
+      colorBoton: 'bg-slate-900 hover:bg-slate-800',
+      destino: '/dashboardDocente'
+    },
+    auditor: {
+      titulo: 'Acceso Auditor / Administrador',
+      badge: 'Institucional',
+      colorBadge: 'bg-slate-100 text-slate-700',
+      colorBoton: 'bg-slate-800 hover:bg-slate-900',
+      destino: '/auditoria'
+    }
+  }[rolSeleccionado] || {
+    titulo: 'Iniciar Sesión',
+    badge: 'ADA',
+    colorBadge: 'bg-indigo-50 text-indigo-600',
+    colorBoton: 'bg-indigo-600 hover:bg-indigo-700',
+    destino: '/seleccionGrado'
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (codigoEstudiante.trim() !== '') {
-      // Redirige a "Inicio · Mi ruta"
-      navigate('/dashboard');
+    setError('');
+    setCargando(true);
+
+    try {
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (authError) throw authError;
+
+      // Redirección según rol
+      navigate(configRol.destino);
+    } catch (err) {
+      setError(err.message || 'Error al iniciar sesión. Revisa tus credenciales.');
+    } finally {
+      setCargando(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 p-4 font-sans text-slate-800">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl border-4 border-indigo-200">
-        
-        {/* LOGO DE ADA */}
-        <div className="text-center mb-6">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-3xl font-black text-white shadow-lg">
-            ADA
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+      
+      {/* Navbar Superior */}
+      <header className="bg-white py-4 px-8 border-b border-slate-100 flex items-center justify-between">
+        <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
+        <button 
+          onClick={() => navigate('/seleccionAcceso')} 
+          className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          ← Cambiar tipo de acceso
+        </button>
+      </header>
+
+      {/* Formulario Login */}
+      <main className="flex-1 flex flex-col items-center justify-center p-6">
+        <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-sm w-full max-w-md">
+          
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-xl font-black text-slate-800">{configRol.titulo}</h1>
+            <span className={`text-xs font-black px-3 py-1 rounded-full ${configRol.colorBadge}`}>
+              {configRol.badge}
+            </span>
           </div>
-          <h1 className="mt-3 text-2xl font-black text-indigo-900">Plataforma ADA</h1>
-          <p className="text-xs font-bold text-purple-600 uppercase tracking-wide">
-            Derechos y Dignidad de la Mujer
-          </p>
-        </div>
 
-        {/* DECISIÓN DEL FLUJOGRAMA: ¿Acceder como estudiante? */}
-        {tipoAcceso === null && (
-          <div className="space-y-4">
-            <h2 className="text-center text-lg font-bold text-slate-700">
-              ¿Cómo deseas ingresar hoy?
-            </h2>
+          {error && (
+            <div className="bg-red-50 text-red-600 text-xs font-bold p-3 rounded-xl mb-4 border border-red-100">
+              {error}
+            </div>
+          )}
 
-            {/* OPCIÓN SÍ: Estudiante */}
-            <button
-              onClick={() => setTipoAcceso('estudiante')}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold text-lg shadow-md border-b-4 border-indigo-700 transition-transform active:scale-95"
-            >
-              <span className="flex items-center gap-3">
-                <span className="text-3xl">👧</span>
-                <span>Soy Estudiante</span>
-              </span>
-              <span>→</span>
-            </button>
-
-            {/* OPCIÓN NO: Elegir otro acceso */}
-            <button
-              onClick={() => setTipoAcceso('otro')}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold text-base border-2 border-slate-300 transition-transform active:scale-95"
-            >
-              <span className="flex items-center gap-3">
-                <span className="text-2xl">👩‍🏫</span>
-                <span>Elegir otro acceso</span>
-              </span>
-              <span>→</span>
-            </button>
-          </div>
-        )}
-
-        {/* FORMULARIO 1: Iniciar Sesión como Estudiante */}
-        {tipoAcceso === 'estudiante' && (
-          <form onSubmit={handleLoginEstudiante} className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-indigo-900">Iniciar Sesión</h2>
-              <button
-                type="button"
-                onClick={() => setTipoAcceso(null)}
-                className="text-xs font-bold text-indigo-600 underline"
-              >
-                Volver
-              </button>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-extrabold text-slate-600 mb-1 uppercase tracking-wider">
+                Correo Electrónico
+              </label>
+              <input 
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@correo.com"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500 font-medium"
+              />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">
-                Ingresa tu Nombre o Código:
+              <label className="block text-xs font-extrabold text-slate-600 mb-1 uppercase tracking-wider">
+                Contraseña
               </label>
-              <input
-                type="text"
+              <input 
+                type="password"
                 required
-                placeholder="Ej. Nazarena 4to Grado"
-                value={codigoEstudiante}
-                onChange={(e) => setCodigoEstudiante(e.target.value)}
-                className="w-full rounded-2xl border-2 border-slate-300 p-3 text-center font-bold text-lg focus:border-indigo-500 focus:outline-none"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500 font-medium"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg border-b-4 border-emerald-700 transition-transform active:scale-95"
+              disabled={cargando}
+              className={`w-full text-white font-black py-3.5 rounded-xl transition-all text-sm shadow-md mt-2 ${configRol.colorBoton} disabled:opacity-50`}
             >
-              ¡ENTRAR A APRENDER! 🚀
+              {cargando ? 'Iniciando sesión...' : 'Ingresar'}
             </button>
           </form>
-        )}
 
-        {/* FORMULARIO 2: Elegir otro acceso (Docente / Tutor) */}
-        {tipoAcceso === 'otro' && (
-          <div className="space-y-4 text-center">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-slate-800">Portal Docente / Tutor</h2>
-              <button
-                type="button"
-                onClick={() => setTipoAcceso(null)}
-                className="text-xs font-bold text-indigo-600 underline"
-              >
-                Volver
-              </button>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium">
-              🔑 Acceso administrativo para seguimiento académico y gestión de contenidos.
-            </div>
-
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="w-full py-3 rounded-2xl bg-slate-800 text-white font-extrabold text-sm hover:bg-slate-900"
-            >
-              Ingresar como Docente
-            </button>
+          {/* Opción para crear cuenta (NUNCA OMITIDA) */}
+          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-500 font-semibold">
+              ¿Aún no tienes una cuenta?{' '}
+              <Link to="/registro" className="text-indigo-600 font-black hover:underline block mt-1 text-sm">
+                Crear cuenta nueva →
+              </Link>
+            </p>
           </div>
-        )}
 
-      </div>
+        </div>
+      </main>
+
     </div>
   );
 }
