@@ -1,140 +1,153 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import logoAda from '../assets/logo-ada-vertical.svg';
-import AuthLayout from '../components/layout/AuthLayout';
-import { iniciarSesion, obtenerPerfilUsuario } from '../features/auth/authService';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { supabase } from '../lib/supabaseClient';
-
-const TITULOS_ACCESO = {
-  ESTUDIANTE: 'Acceso Estudiante',
-  DOCENTE: 'Acceso Docente',
-};
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const rolEsperado = location.state?.rolEsperado; // string, array de strings, o undefined
-  const rolesPermitidos = rolEsperado
-    ? (Array.isArray(rolEsperado) ? rolEsperado : [rolEsperado])
-    : null;
-
-  const tituloAcceso = Array.isArray(rolEsperado)
-    ? 'Acceso Institucional'
-    : TITULOS_ACCESO[rolEsperado] || 'Iniciar Sesión';
+  const rolSeleccionado = location.state?.rol || 'estudiante';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [errorMensaje, setErrorMensaje] = useState(null);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const handleSubmit = async (e) => {
+  // Configuración de interfaz según el tipo de usuario
+  const configRol = {
+    estudiante: {
+      titulo: 'Acceso Estudiante',
+      badge: 'Aprende',
+      colorBadge: 'bg-indigo-50 text-indigo-600',
+      colorBoton: 'bg-indigo-600 hover:bg-indigo-700',
+      destino: '/seleccionGrado'
+    },
+    docente: {
+      titulo: 'Acceso Docente',
+      badge: 'Gestión',
+      colorBadge: 'bg-emerald-50 text-emerald-600',
+      colorBoton: 'bg-slate-900 hover:bg-slate-800',
+      destino: '/dashboardDocente'
+    },
+    auditor: {
+      titulo: 'Acceso Auditor / Administrador',
+      badge: 'Institucional',
+      colorBadge: 'bg-slate-100 text-slate-700',
+      colorBoton: 'bg-slate-800 hover:bg-slate-900',
+      destino: '/auditoria'
+    }
+  }[rolSeleccionado] || {
+    titulo: 'Iniciar Sesión',
+    badge: 'ADA',
+    colorBadge: 'bg-indigo-50 text-indigo-600',
+    colorBoton: 'bg-indigo-600 hover:bg-indigo-700',
+    destino: '/seleccionGrado'
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setErrorMensaje(null);
+    setError('');
+    setCargando(true);
 
     try {
-      // 1. Validar usuario y contraseña
-      const { data, error } = await iniciarSesion({ email, password });
-      if (error) throw error;
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-      // 2. Buscar el perfil en la base
-      const { data: perfil, error: perfilError } = await obtenerPerfilUsuario(data.user.id);
-      if (perfilError || !perfil) {
-        throw new Error("No se pudo obtener el perfil del usuario.");
-      }
+      if (authError) throw authError;
 
-      // 3. Validar si la cuenta está activa
-      if (perfil.activo === false) {
-        await supabase.auth.signOut();
-        setErrorMensaje("Tu cuenta está siendo revisada. Espera a que un administrador la active.");
-        return;
-      }
-
-      // 4. El guardia de seguridad: la puerta por la que entró debe coincidir con su rol real
-      if (rolesPermitidos && !rolesPermitidos.includes(perfil.tipousuario)) {
-        await supabase.auth.signOut();
-        setErrorMensaje('Tus credenciales son correctas, pero esta no es tu puerta de acceso.');
-        return;
-      }
-
-      // 5. Redirección basada en el rol de la base de datos
-      if (perfil.tipousuario === 'ESTUDIANTE') {
-        navigate('/seleccionGrado');
-      } else if (perfil.tipousuario === 'DOCENTE') {
-        navigate('/panelDocente');
-      } else if (perfil.tipousuario === 'ADMINISTRADOR') {
-        navigate('/panelAdmin');
-      } else if (perfil.tipousuario === 'AUDITOR') {
-        navigate('/auditoria');
-      } else {
-        throw new Error("Rol de usuario desconocido.");
-      }
+      // Redirección según rol
+      navigate(configRol.destino);
     } catch (err) {
-      setErrorMensaje(err.message || "Correo o contraseña incorrectos. ¡Inténtalo de nuevo!");
-      await supabase.auth.signOut();
+      setError(err.message || 'Error al iniciar sesión. Revisa tus credenciales.');
     } finally {
-      setLoading(false);
+      setCargando(false);
     }
   };
 
   return (
-    <AuthLayout>
-      <div className="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 w-full max-w-md">
-        
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+      
+      {/* Navbar Superior */}
+      <header className="bg-white py-4 px-8 border-b border-slate-100 flex items-center justify-between">
+        <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
+        <button 
+          onClick={() => navigate('/seleccionAcceso')} 
+          className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          ← Cambiar tipo de acceso
+        </button>
+      </header>
 
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-3">
-            <img src={logoAda} alt="Logo ADA" className="h-24 w-auto" />
-          </div>
-          <p className="text-slate-500 text-sm font-bold">{tituloAcceso}</p>
-        </div>
-
-        
-
-        {errorMensaje && (
-          <div className="mb-6 bg-ada-error-bg border border-ada-error/20 text-ada-error-text px-4 py-3 rounded-xl text-sm font-bold text-center">
-            {errorMensaje}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Correo Electrónico</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="ejemplo@correo.com"
-              className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-ada-purple focus:border-transparent transition-all bg-slate-50 text-slate-700"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Contraseña</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-ada-purple focus:border-transparent transition-all bg-slate-50 text-slate-700"
-              required
-            />
-          </div>
+      {/* Formulario Login */}
+      <main className="flex-1 flex flex-col items-center justify-center p-6">
+        <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-sm w-full max-w-md">
           
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-xl font-black text-slate-800">{configRol.titulo}</h1>
+            <span className={`text-xs font-black px-3 py-1 rounded-full ${configRol.colorBadge}`}>
+              {configRol.badge}
+            </span>
+          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className={`w-full text-white font-bold py-3 md:py-4 rounded-full transition-colors shadow-sm mt-4 ${
-              loading ? 'bg-ada-purple/60 cursor-not-allowed' : 'bg-ada-purple hover:bg-ada-purple-hover'
-            }`}
-          >
-            {loading ? 'Iniciando sesión...' : 'Entrar'}
-          </button>
-        </form>
+          {error && (
+            <div className="bg-red-50 text-red-600 text-xs font-bold p-3 rounded-xl mb-4 border border-red-100">
+              {error}
+            </div>
+          )}
 
-      </div>
-    </AuthLayout>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-extrabold text-slate-600 mb-1 uppercase tracking-wider">
+                Correo Electrónico
+              </label>
+              <input 
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@correo.com"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500 font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-extrabold text-slate-600 mb-1 uppercase tracking-wider">
+                Contraseña
+              </label>
+              <input 
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500 font-medium"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={cargando}
+              className={`w-full text-white font-black py-3.5 rounded-xl transition-all text-sm shadow-md mt-2 ${configRol.colorBoton} disabled:opacity-50`}
+            >
+              {cargando ? 'Iniciando sesión...' : 'Ingresar'}
+            </button>
+          </form>
+
+          {/* Opción para crear cuenta (NUNCA OMITIDA) */}
+          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-500 font-semibold">
+              ¿Aún no tienes una cuenta?{' '}
+              <Link to="/registro" className="text-indigo-600 font-black hover:underline block mt-1 text-sm">
+                Crear cuenta nueva →
+              </Link>
+            </p>
+          </div>
+
+        </div>
+      </main>
+
+    </div>
   );
 }
