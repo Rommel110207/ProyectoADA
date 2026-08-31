@@ -1,7 +1,23 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
+import { iniciarSesion, obtenerPerfilUsuario } from '../features/auth/authService';
 import { supabase } from '../lib/supabaseClient';
+
+// Roles reales (tipousuario en la base de datos) permitidos por cada puerta de acceso
+const ROLES_PERMITIDOS = {
+  estudiante: ['ESTUDIANTE'],
+  docente: ['DOCENTE'],
+  auditor: ['ADMINISTRADOR', 'AUDITOR'],
+};
+
+// Rutas de destino según el rol real del usuario, no según la puerta elegida
+const DESTINO_POR_ROL = {
+  ESTUDIANTE: '/seleccionGrado',
+  DOCENTE: '/panelDocente',
+  ADMINISTRADOR: '/panelAdmin',
+  AUDITOR: '/auditoria',
+};
 
 export default function Login() {
   const navigate = useNavigate();
@@ -13,35 +29,31 @@ export default function Login() {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  // Configuración de interfaz según el tipo de usuario
+  // Configuración de interfaz según el tipo de usuario (solo visual)
   const configRol = {
     estudiante: {
       titulo: 'Acceso Estudiante',
       badge: 'Aprende',
       colorBadge: 'bg-indigo-50 text-indigo-600',
       colorBoton: 'bg-indigo-600 hover:bg-indigo-700',
-      destino: '/seleccionGrado'
     },
     docente: {
       titulo: 'Acceso Docente',
       badge: 'Gestión',
       colorBadge: 'bg-emerald-50 text-emerald-600',
       colorBoton: 'bg-slate-900 hover:bg-slate-800',
-      destino: '/panelDocente' // 🟢 CORREGIDO: coincide con router.jsx
     },
     auditor: {
       titulo: 'Acceso Auditor / Administrador',
       badge: 'Institucional',
       colorBadge: 'bg-slate-100 text-slate-700',
       colorBoton: 'bg-slate-800 hover:bg-slate-900',
-      destino: '/auditoria'
-    }
+    },
   }[rolSeleccionado] || {
     titulo: 'Iniciar Sesión',
     badge: 'ADA',
     colorBadge: 'bg-indigo-50 text-indigo-600',
     colorBoton: 'bg-indigo-600 hover:bg-indigo-700',
-    destino: '/seleccionGrado'
   };
 
   const handleLogin = async (e) => {
@@ -50,17 +62,40 @@ export default function Login() {
     setCargando(true);
 
     try {
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
+      // 1. Validar correo y contraseña
+      const { data, error: authError } = await iniciarSesion({ email, password });
       if (authError) throw authError;
 
-      // Redirección directa al destino correspondiente
-      navigate(configRol.destino);
+      // 2. Buscar el perfil real en la base de datos
+      const { data: perfil, error: perfilError } = await obtenerPerfilUsuario(data.user.id);
+      if (perfilError || !perfil) {
+        throw new Error('No se pudo obtener el perfil del usuario.');
+      }
+
+      // 3. Validar si la cuenta está activa (aprobada por un administrador)
+      if (perfil.activo === false) {
+        await supabase.auth.signOut();
+        setError('Tu cuenta está siendo revisada. Espera a que un administrador la active.');
+        return;
+      }
+
+      // 4. El guardia de seguridad: la puerta por la que entró debe coincidir con su rol real
+      const rolesPermitidos = ROLES_PERMITIDOS[rolSeleccionado] || [];
+      if (!rolesPermitidos.includes(perfil.tipousuario)) {
+        await supabase.auth.signOut();
+        setError('Tus credenciales son correctas, pero esta no es tu puerta de acceso.');
+        return;
+      }
+
+      // 5. Redirección basada en el rol real de la base de datos, no en la puerta elegida
+      const destino = DESTINO_POR_ROL[perfil.tipousuario];
+      if (!destino) {
+        throw new Error('Rol de usuario desconocido.');
+      }
+      navigate(destino);
     } catch (err) {
       setError(err.message || 'Error al iniciar sesión. Revisa tus credenciales.');
+      await supabase.auth.signOut();
     } finally {
       setCargando(false);
     }
@@ -68,12 +103,12 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      
+
       {/* Navbar Superior */}
       <header className="bg-white py-4 px-8 border-b border-slate-100 flex items-center justify-between">
         <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
-        <button 
-          onClick={() => navigate('/seleccionAcceso')} 
+        <button
+          onClick={() => navigate('/seleccionAcceso')}
           className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
         >
           ← Cambiar tipo de acceso
@@ -83,7 +118,7 @@ export default function Login() {
       {/* Formulario Login */}
       <main className="flex-1 flex flex-col items-center justify-center p-6">
         <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-sm w-full max-w-md">
-          
+
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-xl font-black text-slate-800">{configRol.titulo}</h1>
             <span className={`text-xs font-black px-3 py-1 rounded-full ${configRol.colorBadge}`}>
@@ -102,7 +137,7 @@ export default function Login() {
               <label className="block text-xs font-extrabold text-slate-600 mb-1 uppercase tracking-wider">
                 Correo Electrónico
               </label>
-              <input 
+              <input
                 type="email"
                 required
                 value={email}
@@ -116,7 +151,7 @@ export default function Login() {
               <label className="block text-xs font-extrabold text-slate-600 mb-1 uppercase tracking-wider">
                 Contraseña
               </label>
-              <input 
+              <input
                 type="password"
                 required
                 value={password}

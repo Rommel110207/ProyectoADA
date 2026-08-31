@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  obtenerCuentasPendientes, 
-  cambiarEstadoCuenta, 
-  obtenerEventosAuditoria 
+import {
+  obtenerCuentasPendientes,
+  obtenerEventosAuditoria
 } from '../features/admin/adminService';
 
 export default function Auditoria() {
@@ -11,6 +10,7 @@ export default function Auditoria() {
   const [cuentasPendientes, setCuentasPendientes] = useState([]);
   const [eventosAuditoria, setEventosAuditoria] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     cargarDatos();
@@ -18,23 +18,28 @@ export default function Auditoria() {
 
   const cargarDatos = async () => {
     setCargando(true);
-    const [cuentas, logs] = await Promise.all([
+    setError('');
+
+    const [resultCuentas, resultLogs] = await Promise.allSettled([
       obtenerCuentasPendientes(),
       obtenerEventosAuditoria()
     ]);
 
-    setCuentasPendientes(cuentas || []);
-    setEventosAuditoria(logs || []);
-    setCargando(false);
-  };
-
-  const procesarSolicitud = async (id, accion) => {
-    const nuevoEstado = accion === 'aprobar' ? 'aprobado' : 'rechazado';
-    const exito = await cambiarEstadoCuenta(id, nuevoEstado);
-
-    if (exito) {
-      setCuentasPendientes((prev) => prev.filter((item) => item.id !== id));
+    const errores = [];
+    if (resultCuentas.status === 'fulfilled') {
+      setCuentasPendientes(resultCuentas.value);
+    } else {
+      errores.push(`Cuentas pendientes: ${resultCuentas.reason.message}`);
     }
+
+    if (resultLogs.status === 'fulfilled') {
+      setEventosAuditoria(resultLogs.value);
+    } else {
+      errores.push(`Auditoría: ${resultLogs.reason.message}`);
+    }
+
+    if (errores.length > 0) setError(errores.join(' · '));
+    setCargando(false);
   };
 
   const formatearFecha = (fechaStr) => {
@@ -68,9 +73,15 @@ export default function Auditoria() {
         <div className="text-center mb-10">
           <h1 className="text-3xl font-extrabold text-slate-900">Panel de Auditoría y Control</h1>
           <p className="text-slate-500 mt-2">
-            Gestión de admisión de cuentas y monitoreo de actividad global.
+            Consulta de solicitudes pendientes y monitoreo de actividad global.
           </p>
         </div>
+
+        {error && (
+          <div className="mb-6 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-sm font-bold text-center">
+            {error}
+          </div>
+        )}
 
         {/* Cuentas Pendientes Reales */}
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
@@ -84,7 +95,7 @@ export default function Auditoria() {
             </span>
           </div>
           <p className="text-sm text-slate-500 mb-6">
-            Aprueba o rechaza solicitudes de registro antes de dar acceso a la plataforma.
+            Solicitudes de registro a la espera de aprobación por el Administrador. Vista de solo lectura.
           </p>
 
           {cargando ? (
@@ -102,7 +113,6 @@ export default function Auditoria() {
                     <th className="pb-3 font-semibold">Correo</th>
                     <th className="pb-3 font-semibold">Rol Solicitado</th>
                     <th className="pb-3 font-semibold">Región</th>
-                    <th className="pb-3 font-semibold text-center">Decisión</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -120,22 +130,6 @@ export default function Auditoria() {
                         </span>
                       </td>
                       <td className="py-4 text-slate-600">{cuenta.region || 'N/A'}</td>
-                      <td className="py-4">
-                        <div className="flex justify-center gap-3">
-                          <button
-                            onClick={() => procesarSolicitud(cuenta.id, 'aprobar')}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-1.5 rounded-lg transition"
-                          >
-                            Aprobar
-                          </button>
-                          <button
-                            onClick={() => procesarSolicitud(cuenta.id, 'rechazar')}
-                            className="border border-rose-200 text-rose-500 hover:bg-rose-50 font-medium px-4 py-1.5 rounded-lg transition"
-                          >
-                            Rechazar
-                          </button>
-                        </div>
-                      </td>
                     </tr>
                   ))}
                 </tbody>
