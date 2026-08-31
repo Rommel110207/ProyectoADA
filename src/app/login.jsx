@@ -27,7 +27,7 @@ export default function Login() {
       badge: 'Gestión',
       colorBadge: 'bg-emerald-50 text-emerald-600',
       colorBoton: 'bg-slate-900 hover:bg-slate-800',
-      destino: '/dashboardDocente'
+      destino: '/panelDocente' // 🟢 CORREGIDO: coincide con router.jsx
     },
     auditor: {
       titulo: 'Acceso Auditor / Administrador',
@@ -57,7 +57,7 @@ export default function Login() {
 
       if (authError) throw authError;
 
-      // Redirección según rol
+      // Redirección directa al destino correspondiente
       navigate(configRol.destino);
     } catch (err) {
       setError(err.message || 'Error al iniciar sesión. Revisa tus credenciales.');
@@ -135,7 +135,7 @@ export default function Login() {
             </button>
           </form>
 
-          {/* Opción para crear cuenta (NUNCA OMITIDA) */}
+          {/* Opción para crear cuenta */}
           <div className="mt-8 pt-6 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-500 font-semibold">
               ¿Aún no tienes una cuenta?{' '}
