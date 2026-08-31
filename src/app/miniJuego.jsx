@@ -8,7 +8,7 @@ export default function MiniJuego() {
   // Detectar grado seleccionado o por defecto 4.º
   const gradoActual = localStorage.getItem('ada_grado') || '4.º Grado';
 
-  // Banco de preguntas adaptadas por grado escolar
+  // Banco ampliado de preguntas/retos por grado escolar
   const preguntasPorGrado = {
     '4.º Grado': [
       {
@@ -19,8 +19,36 @@ export default function MiniJuego() {
           { texto: 'Burlarte por estar solo.', correcta: false }
         ],
         retroalimentacion: '¡Excelente! La empatía nos ayuda a convivir mejor.'
+      },
+      {
+        pregunta: 'Están armando equipos para una actividad y un compañero no tiene grupo. ¿Cuál es la actitud correcta?',
+        opciones: [
+          { texto: 'Hacer como si no lo ves para no cambiar tu grupo.', correcta: false },
+          { texto: 'Decirle a la maestra que nadie quiere trabajar con él.', correcta: false },
+          { texto: 'Recibirlo en tu equipo con entusiasmo.', correcta: true }
+        ],
+        retroalimentacion: '¡Grandioso! La inclusión fortalece la amistad y el trabajo en equipo.'
+      },
+      {
+        pregunta: 'Jugando fútbol en la cancha, la pelota sale de la línea pero el árbitro no lo vio. ¿Qué haces?',
+        opciones: [
+          { texto: 'Reconocer honestamente que la pelota salió.', correcta: true },
+          { texto: 'Aprovechar la confusión y seguir corriendo para meter gol.', correcta: false },
+          { texto: 'Enojarte con los demás jugadores.', correcta: false }
+        ],
+        retroalimentacion: '¡Súper! El juego limpio demuestra tu honestidad y fair play.'
+      },
+      {
+        pregunta: 'Te equivocas al responder una pregunta frente a la clase y algunos sonríen. ¿Cómo reaccionas?',
+        opciones: [
+          { texto: 'Gritarles a todos para que se callen.', correcta: false },
+          { texto: 'Respirar hondo y recordar que equivocarse es parte de aprender.', correcta: true },
+          { texto: 'Llorar y no volver a participar nunca más.', correcta: false }
+        ],
+        retroalimentacion: '¡Muy bien! Cometer errores es normal y nos ayuda a aprender cada día más.'
       }
     ],
+
     '5.º Grado': [
       {
         pregunta: 'Un amigo te pide prestado tu trabajo para copiarlo. ¿Qué decisión es adecuada?',
@@ -29,9 +57,37 @@ export default function MiniJuego() {
           { texto: 'Explicarle el tema para que lo resuelva él mismo.', correcta: true },
           { texto: 'Enojarte y gritarle.', correcta: false }
         ],
-        retroalimentacion: '¡Exacto! Ayudar a aprender es mejor que dejar copiar.'
+        retroalimentacion: '¡Exacto! Ayudar a aprender es mucho mejor que dejar copiar.'
+      },
+      {
+        pregunta: 'Durante un trabajo en grupo, dos compañeros discuten acaloradamente por quién expone. ¿Cómo ayudas?',
+        opciones: [
+          { texto: 'Proponer dividirse las partes de la exposición para que ambos participen.', correcta: true },
+          { texto: 'Tomar partido por tu mejor amigo y discutir también.', correcta: false },
+          { texto: 'Retirarte del grupo y dejarlos pelear solos.', correcta: false }
+        ],
+        retroalimentacion: '¡Perfecto! La mediación y el diálogo resuelven los conflictos rápidamente.'
+      },
+      {
+        pregunta: 'En un grupo escolar de mensajes envían una foto vergonzosa de un compañero. ¿Qué debes hacer?',
+        opciones: [
+          { texto: 'Reenviarla a otros amigos para reírse juntos.', correcta: false },
+          { texto: 'No reenviarla y avisarle a un adulto de confianza o al docente.', correcta: true },
+          { texto: 'Comentar la foto con burlas.', correcta: false }
+        ],
+        retroalimentacion: '¡Excelente decisión! Frenar la difusión de contenido hiriente previene el ciberacoso.'
+      },
+      {
+        pregunta: 'Tienes un examen importante mañana pero tus amigos te invitan a jugar videojuegos toda la tarde. ¿Qué decides?',
+        opciones: [
+          { texto: 'Jugar toda la tarde y estudiar 10 minutos antes del examen.', correcta: false },
+          { texto: 'Organizar tu tiempo: repasar primero tus temas y luego jugar un rato corto.', correcta: true },
+          { texto: 'Irte a jugar y no estudiar nada.', correcta: false }
+        ],
+        retroalimentacion: '¡Genial! La responsabilidad y la organización garantizan tus metas académicas.'
       }
     ],
+
     '6.º Grado': [
       {
         pregunta: 'Ves que en un grupo de chats están excluyendo a un compañero. ¿Cómo actúas?',
@@ -41,6 +97,33 @@ export default function MiniJuego() {
           { texto: 'Eliminar tu cuenta y no hacer nada.', correcta: false }
         ],
         retroalimentacion: '¡Muy bien! Acudir a un referente adulto previene el acoso.'
+      },
+      {
+        pregunta: 'Eres capitán en el equipo del aula y un compañero con menos habilidad pide jugar. ¿Qué haces?',
+        opciones: [
+          { texto: 'Integrarlo al equipo y motivarlo durante el juego.', correcta: true },
+          { texto: 'Decirle que solo puede quedarse en la banca observando.', correcta: false },
+          { texto: 'Ignorar su petición.', correcta: false }
+        ],
+        retroalimentacion: '¡Liderazgo ejemplar! Un buen líder integra a todos sus compañeros.'
+      },
+      {
+        pregunta: 'Tus amigos quieren faltar a la clase para quedarse en la cancha y te dicen que "no seas aburrido". ¿Qué haces?',
+        opciones: [
+          { texto: 'Aceptar por miedo a que se burlen de ti.', correcta: false },
+          { texto: 'Mantener tu decisión de ir a clase con firmeza.', correcta: true },
+          { texto: 'Esconderte en los baños.', correcta: false }
+        ],
+        retroalimentacion: '¡Fantástico! Saber decir "no" ante la presión de grupo demuestra mucha madurez.'
+      },
+      {
+        pregunta: 'Un compañero llega muy triste a la escuela porque tuvo un problema en casa. ¿Cuál es la actitud correcta?',
+        opciones: [
+          { texto: 'Preguntarle con respeto si necesita desahogarse o ayuda, o darle su espacio.', correcta: true },
+          { texto: 'Contarle a toda la clase que tu compañero está triste para generar chismes.', correcta: false },
+          { texto: 'Decirle que no sea dramático.', correcta: false }
+        ],
+        retroalimentacion: '¡Súper bien! La empatía y la discreción son valores fundamentales en una amistad.'
       }
     ]
   };
@@ -76,13 +159,13 @@ export default function MiniJuego() {
       setOpcionSeleccionada(null);
       setValidado(false);
     } else {
-      // Guardar estadísticas volátiles en localStorage para el Perfil
+      // Guardar estadísticas en localStorage para el Perfil
       const puntosPrevios = Number(localStorage.getItem('ada_puntos')) || 0;
       const insigniasPrevias = Number(localStorage.getItem('ada_insignias')) || 0;
 
-      localStorage.setItem('ada_puntos', puntosPrevios + puntos + 100);
+      localStorage.setItem('ada_puntos', puntosPrevios + puntos);
       localStorage.setItem('ada_insignias', insigniasPrevias + 1);
-      localStorage.setItem('ada_avance', 'Unidad 1: Completada');
+      localStorage.setItem('ada_avance', `Unidad de ${gradoActual}: Completada`);
 
       setCompletado(true);
     }
@@ -95,9 +178,14 @@ export default function MiniJuego() {
         {/* Encabezado con Logo ADA */}
         <header className="flex justify-between items-center pb-6 border-b border-slate-100 mb-8">
           <img src={logoHorizontal} alt="ADA Logo" className="h-9 w-auto object-contain" />
-          <span className="text-xs font-bold bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full uppercase">
-            {gradoActual}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
+              Puntos: {puntos} pts
+            </span>
+            <span className="text-xs font-bold bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full uppercase">
+              {gradoActual}
+            </span>
+          </div>
         </header>
 
         {!completado ? (
@@ -168,7 +256,9 @@ export default function MiniJuego() {
                   onClick={handleSiguiente}
                   className="bg-amber-400 hover:bg-amber-300 text-indigo-950 font-black px-6 py-3 rounded-xl transition-all shadow-md"
                 >
-                  Finalizar actividad →
+                  {indicePregunta + 1 < listaPreguntas.length
+                    ? 'Siguiente pregunta →'
+                    : 'Finalizar actividad →'}
                 </button>
               )}
             </div>
@@ -183,7 +273,7 @@ export default function MiniJuego() {
             <div className="inline-flex gap-6 bg-slate-50 p-6 rounded-2xl border border-slate-200/60 mb-8">
               <div>
                 <span className="text-xs font-bold text-slate-400 uppercase">Puntos ganados</span>
-                <p className="text-2xl font-black text-amber-600">+100 pts</p>
+                <p className="text-2xl font-black text-amber-600">+{puntos} pts</p>
               </div>
               <div className="border-r border-slate-200"></div>
               <div>
