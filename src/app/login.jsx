@@ -76,7 +76,7 @@ export default function Login() {
       const rolesPermitidos = ROLES_PERMITIDOS[rolSeleccionado] || [];
       if (!rolesPermitidos.includes(perfil.tipousuario)) {
         await supabase.auth.signOut();
-        setError('Tus credenciales son correctas, pero esta no es tu puerta de acceso.');
+        setError('Error: credenciales invalidas.');
         return;
       }
 
