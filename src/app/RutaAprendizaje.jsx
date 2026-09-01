@@ -58,7 +58,7 @@ export default function RutaAprendizaje() {
   }, [idGrado]);
 
   const handleEntrarUnidad = (unidad) => {
-    navigate('/miniJuego', { state: { idUnidad: unidad.idunidad, tituloUnidad: unidad.titulo } });
+    navigate('/contenido', { state: { idUnidad: unidad.idunidad, tituloUnidad: unidad.titulo } });
   };
 
   return (
