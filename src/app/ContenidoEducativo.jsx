@@ -56,15 +56,14 @@ export default function ContenidoEducativo() {
     cargarDatos();
   }, [idUnidad]);
 
-  const handleIrAlMinijuego = () => {
-    if (minijuegos.length > 0) {
-      navigate('/minijuego', {
-        state: {
-          idMinijuego: minijuegos[0].idminijuego,
-          tituloMinijuego: minijuegos[0].titulo,
-        },
-      });
-    }
+  const handleIrAlMinijuego = (minijuego) => {
+    navigate('/minijuego', {
+      state: {
+        idMinijuego: minijuego.idminijuego,
+        tituloMinijuego: minijuego.titulo,
+        tipomecanica: minijuego.tipomecanica,
+      },
+    });
   };
 
   return (
@@ -145,6 +144,7 @@ export default function ContenidoEducativo() {
                     <blockquote className="text-ada-info-text font-medium text-sm mb-6 bg-white/60 p-5 rounded-2xl border border-white">
                       «Lee la situación y piensa: ¿qué harías tú?»
                     </blockquote>
+ feature/design-ada
                     
                     <p className="text-xs font-bold text-ada-info-text/80 mb-6 uppercase tracking-wider">
                       Cuando estés lista, pasa al minijuego.
@@ -158,6 +158,29 @@ export default function ContenidoEducativo() {
                   >
                     Ir al minijuego 🎮
                   </button>
+
+                    <p className="text-xs font-bold text-amber-800">
+                      Cuando estés lista, elige una actividad para practicar.
+                    </p>
+                  </div>
+
+                  <div className="mt-6 space-y-3">
+                    {minijuegos.length === 0 && (
+                      <p className="text-xs text-amber-700 font-bold text-center">
+                        Todavía no hay minijuegos para esta competencia.
+                      </p>
+                    )}
+                    {minijuegos.map((minijuego) => (
+                      <button
+                        key={minijuego.idminijuego}
+                        onClick={() => handleIrAlMinijuego(minijuego)}
+                        className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-md border-b-4 border-indigo-800 transition-active active:scale-95"
+                      >
+                        🎮 {minijuego.titulo}
+                      </button>
+                    ))}
+                  </div>
+ feature/interfaz-principal
                 </div>
               </div>
             </>

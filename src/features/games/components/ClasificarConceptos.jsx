@@ -1,107 +1,91 @@
 import React, { useState, useEffect } from 'react';
+import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../gameService';
 
-const datosPorDefecto = {
-  titulo: '🗂️ Clasifica los Conceptos',
-  categorias: ['✅ Es un Derecho', '❌ No es un Derecho'],
-  elementos: [
-    { texto: 'Ir a la escuela sin importar si eres niña o niño', categoriaCorrecta: '✅ Es un Derecho' },
-    { texto: 'Obligar a alguien a hacer algo que no quiere', categoriaCorrecta: '❌ No es un Derecho' },
-    { texto: 'Expresar tu opinión libremente', categoriaCorrecta: '✅ Es un Derecho' },
-    { texto: 'Burlarse de alguien por su apariencia', categoriaCorrecta: '❌ No es un Derecho' },
-    { texto: 'Recibir atención médica cuando estás enferma', categoriaCorrecta: '✅ Es un Derecho' },
-    { texto: 'Excluir a una compañera del grupo', categoriaCorrecta: '❌ No es un Derecho' },
-    { texto: 'Jugar y divertirte en el recreo', categoriaCorrecta: '✅ Es un Derecho' },
-    { texto: 'Tomar las cosas de otros sin permiso', categoriaCorrecta: '❌ No es un Derecho' }
-  ]
-};
-
-export default function ClasificarConceptos({ datos, onFinalizar }) {
-  const datosJuego = datos || datosPorDefecto;
-  
-  const [elementosPendientes, setElementosPendientes] = useState([]);
-  const [elementosClasificados, setElementosClasificados] = useState({});
+export default function ClasificarConceptos({ idMinijuego, reactivosBD, onFinalizar }) {
+  const [indiceActual, setIndiceActual] = useState(0);
+  const [opcionesActuales, setOpcionesActuales] = useState([]);
+  const [estaRespondido, setEstaRespondido] = useState(false);
+  const [respuestaUsuario, setRespuestaUsuario] = useState(null);
+  const [esCorrectaDelServer, setEsCorrectaDelServer] = useState(false);
+  const [mensajeAdi, setMensajeAdi] = useState('');
   const [puntos, setPuntos] = useState(0);
   const [juegoTerminado, setJuegoTerminado] = useState(false);
-  const [animacionError, setAnimacionError] = useState(false);
+  const [procesando, setProcesando] = useState(false);
+
+  const elementoActual = reactivosBD?.[indiceActual];
+  const totalElementos = reactivosBD?.length || 0;
 
   useEffect(() => {
-    // Mezclar los elementos al iniciar
-    const mezclados = [...datosJuego.elementos].sort(() => Math.random() - 0.5);
-    setElementosPendientes(mezclados);
-    
-    // Inicializar el estado de clasificados para cada categoría
-    const iniciales = {};
-    datosJuego.categorias.forEach(cat => {
-      iniciales[cat] = [];
-    });
-    setElementosClasificados(iniciales);
-  }, [datosJuego]);
-
-  const clasificarElemento = (categoria) => {
-    if (elementosPendientes.length === 0 || animacionError) return;
-
-    const elementoActual = elementosPendientes[0];
-
-    if (elementoActual.categoriaCorrecta === categoria) {
-      // Correcto
-      setPuntos(prev => prev + 10);
-      
-      setElementosClasificados(prev => ({
-        ...prev,
-        [categoria]: [...prev[categoria], elementoActual]
-      }));
-      
-      const nuevosPendientes = elementosPendientes.slice(1);
-      setElementosPendientes(nuevosPendientes);
-      
-      if (nuevosPendientes.length === 0) {
-        setTimeout(() => setJuegoTerminado(true), 500);
+    const cargarOpciones = async () => {
+      if (!elementoActual) return;
+      try {
+        const opciones = await obtenerOpcionesReactivo(elementoActual.idreactivo);
+        setOpcionesActuales(opciones);
+      } catch (error) {
+        console.error("Error al cargar opciones", error);
       }
+    };
+    cargarOpciones();
+  }, [elementoActual]);
+
+  const clasificar = async (opcionElegida) => {
+    if (estaRespondido || procesando) return;
+    setProcesando(true);
+    setRespuestaUsuario(opcionElegida.idopcion);
+
+    try {
+      const resultado = await responderReactivo(elementoActual.idreactivo, opcionElegida.idopcion);
+      setEstaRespondido(true);
+      setEsCorrectaDelServer(resultado.es_correcta);
+      setMensajeAdi(resultado.mensaje);
+      if (resultado.es_correcta) {
+        setPuntos((prev) => prev + resultado.puntaje_obtenido);
+      }
+    } catch (error) {
+      console.error("Error al validar", error);
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const siguienteElemento = () => {
+    if (indiceActual + 1 < totalElementos) {
+      setIndiceActual((prev) => prev + 1);
+      setEstaRespondido(false);
+      setRespuestaUsuario(null);
+      setEsCorrectaDelServer(false);
+      setMensajeAdi('');
     } else {
-      // Incorrecto
-      setAnimacionError(true);
-      setTimeout(() => setAnimacionError(false), 500);
+      finalizarJuego();
     }
   };
 
-  const finalizarJuego = () => {
-    if (onFinalizar) {
-      const maxPuntos = datosJuego.elementos.length * 10;
-      onFinalizar({ 
-        puntos, 
-        insignia: puntos === maxPuntos ? '🏆 Experta en Derechos' : '⭐ Clasificadora Inteligente' 
-      });
+  const finalizarJuego = async () => {
+    try {
+      const res = await registrarResultadoMinijuego(idMinijuego, puntos, true);
+      setJuegoTerminado(true);
+      if (onFinalizar) onFinalizar({ puntos, insignia: res?.nombre_insignia || 'Insignia Completada' });
+    } catch (error) {
+      console.error("Error guardando final", error);
+      setJuegoTerminado(true);
+      if (onFinalizar) onFinalizar({ puntos });
     }
   };
 
-  if (juegoTerminado) {
-    return (
-      <div className="bg-slate-50 min-h-[400px] flex items-center justify-center p-6 rounded-3xl">
-        <div className="bg-white p-8 rounded-3xl shadow-xl text-center max-w-md w-full border-4 border-indigo-200">
-          <div className="text-6xl mb-4">🎉</div>
-          <h2 className="text-3xl font-black text-indigo-700 mb-4">¡Clasificación Completa!</h2>
-          <p className="text-xl font-bold text-slate-700 mb-6">Puntaje final: <span className="text-emerald-500">{puntos}</span> puntos</p>
-          <button 
-            onClick={finalizarJuego}
-            className="w-full py-4 px-6 bg-indigo-600 hover:bg-indigo-700 text-white text-xl font-bold rounded-2xl shadow-lg transition-transform transform hover:scale-105 active:scale-95"
-          >
-            Continuar 🚀
-          </button>
-        </div>
-      </div>
-    );
+  if (!reactivosBD || reactivosBD.length === 0) {
+    return <div className="p-4 bg-amber-50 rounded-xl text-amber-800">Cargando reactivos del servidor...</div>;
   }
-
-  const progreso = datosJuego.elementos.length - elementosPendientes.length;
-  const elementoActual = elementosPendientes[0];
+  if (juegoTerminado) return null;
 
   return (
     <div className="bg-slate-50 min-h-[500px] p-4 md:p-6 rounded-3xl flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
-        <h1 className="text-2xl md:text-3xl font-black text-indigo-800 text-center sm:text-left">{datosJuego.titulo}</h1>
+        <h1 className="text-2xl md:text-3xl font-black text-indigo-800 text-center sm:text-left">
+          🗂️ Clasifica los Conceptos
+        </h1>
         <div className="flex gap-4">
           <div className="bg-indigo-100 px-4 py-2 rounded-2xl text-indigo-800 font-bold shadow-sm">
-            Progreso: {progreso}/{datosJuego.elementos.length}
+            Elemento: {indiceActual + 1}/{totalElementos}
           </div>
           <div className="bg-emerald-100 px-4 py-2 rounded-2xl text-emerald-800 font-bold shadow-sm">
             ⭐ {puntos}
@@ -109,61 +93,62 @@ export default function ClasificarConceptos({ datos, onFinalizar }) {
         </div>
       </div>
 
-      {/* Categorías (Buzones) */}
-      <div className="grid grid-cols-2 gap-4 mb-8">
-        {datosJuego.categorias.map(cat => (
-          <div key={cat} className="bg-white border-4 border-indigo-100 rounded-3xl p-4 flex flex-col items-center justify-center min-h-[100px]">
-            <h3 className="font-black text-lg md:text-xl text-slate-700 text-center mb-2">{cat}</h3>
-            <div className="flex flex-wrap justify-center gap-1">
-              {elementosClasificados[cat]?.map((_, i) => (
-                <div key={i} className="w-3 h-3 md:w-4 md:h-4 rounded-full bg-indigo-400"></div>
-              ))}
-            </div>
-          </div>
-        ))}
+      {/* Tarjeta con el elemento a clasificar */}
+      <div className="flex-grow flex flex-col items-center justify-center bg-white rounded-3xl border-2 border-slate-100 p-6 md:p-10 shadow-sm mb-6">
+        <div className="bg-indigo-50 border-4 border-indigo-200 p-6 md:p-8 rounded-3xl shadow-lg max-w-lg w-full">
+          <p className="text-xl md:text-3xl font-black text-indigo-900 text-center leading-snug">
+            "{elementoActual.enunciado}"
+          </p>
+        </div>
       </div>
 
-      {/* Área Principal - Tarjeta a clasificar */}
-      <div className="flex-grow flex flex-col items-center justify-center bg-white rounded-3xl border-2 border-slate-100 p-6 md:p-10 shadow-sm mb-6 relative overflow-hidden">
-        {elementoActual ? (
-          <div 
-            className={`bg-indigo-50 border-4 border-indigo-200 p-6 md:p-8 rounded-3xl shadow-lg max-w-lg w-full transform transition-all duration-300 ${animacionError ? 'animate-[shake_0.5s_ease-in-out]' : 'scale-100'} ${animacionError ? 'border-rose-400 bg-rose-50' : ''}`}
-            style={
-              animacionError 
-                ? { animation: 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both' } 
-                : {}
-            }
-          >
-            <style>{`
-              @keyframes shake {
-                10%, 90% { transform: translate3d(-1px, 0, 0); }
-                20%, 80% { transform: translate3d(2px, 0, 0); }
-                30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-                40%, 60% { transform: translate3d(4px, 0, 0); }
-              }
-            `}</style>
-            <p className="text-xl md:text-3xl font-black text-indigo-900 text-center leading-snug">
-              "{elementoActual.texto}"
-            </p>
-          </div>
-        ) : (
-          <p className="text-2xl font-bold text-slate-400">¡Todo clasificado!</p>
-        )}
+      {/* Botones de categoría, con el texto real que viene de la base de datos */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        {opcionesActuales.map((opcion) => {
+          const esLaElegida = respuestaUsuario === opcion.idopcion;
+          let css = "py-6 px-4 rounded-2xl font-black text-xl transition-all border-4 ";
+
+          if (!estaRespondido) {
+            css += "bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-800 active:scale-95";
+          } else if (esLaElegida) {
+            css += esCorrectaDelServer
+              ? "bg-emerald-500 border-emerald-700 text-white"
+              : "bg-rose-100 border-rose-500 text-rose-600 opacity-70";
+          } else {
+            css += "bg-slate-100 border-slate-200 text-slate-400 opacity-60";
+          }
+
+          return (
+            <button
+              key={opcion.idopcion}
+              onClick={() => clasificar(opcion)}
+              disabled={estaRespondido || procesando}
+              className={css}
+            >
+              {opcion.texto}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Botones de Clasificación */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {datosJuego.categorias.map(cat => (
-          <button
-            key={cat}
-            onClick={() => clasificarElemento(cat)}
-            disabled={!elementoActual || animacionError}
-            className="py-4 md:py-6 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:transform-none text-white font-black text-xl md:text-2xl rounded-2xl shadow-md transition-all active:scale-95"
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
+      {/* Retroalimentación de Adi */}
+      {estaRespondido && (
+        <div className={`p-5 rounded-2xl mb-6 font-bold flex items-start gap-3 ${
+          esCorrectaDelServer ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
+        }`}>
+          <span className="text-2xl mt-1">{esCorrectaDelServer ? '🌟' : '💡'}</span>
+          <p>🦔 {mensajeAdi}</p>
+        </div>
+      )}
+
+      {estaRespondido && (
+        <button
+          onClick={siguienteElemento}
+          className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xl rounded-2xl shadow-md transition-transform transform hover:scale-105"
+        >
+          {indiceActual + 1 < totalElementos ? 'Siguiente ➡️' : 'Terminar 🏁'}
+        </button>
+      )}
     </div>
   );
 }

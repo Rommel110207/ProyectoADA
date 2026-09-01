@@ -69,3 +69,15 @@ export const obtenerContenidoPorCompetencia = async (idCompetencia) => {
     if (error) throw error;
     return data;
 };
+
+// Todos los minijuegos de una unidad, cruzando todas sus competencias en una sola consulta.
+// Sirve para saber cuántos minijuegos hay que completar para dar por terminada la unidad.
+export const obtenerMinijuegosPorUnidad = async (idUnidad) => {
+    const { data, error } = await supabase
+        .from('competencia')
+        .select('idcompetencia, minijuego(idminijuego)')
+        .eq('idunidad', idUnidad);
+
+    if (error) throw error;
+    return data.flatMap((c) => c.minijuego || []);
+};
