@@ -64,3 +64,11 @@ export const obtenerEventosAuditoria = async () => {
     created_at: log.fechahora,
   }));
 };
+
+export const rechazarUsuario = async (idUsuario) => {
+  const { error } = await supabase.rpc('rechazar_perfil', {
+    p_idusuario: idUsuario,
+  });
+  if (error) throw error;
+  return true;
+};
