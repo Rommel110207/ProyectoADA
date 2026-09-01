@@ -1,61 +1,65 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../gameService';
 
-const datosPorDefecto = {
-  titulo: '¿Verdadero o Falso?',
-  afirmaciones: [
-    {
-      texto: 'Las niñas tienen el mismo derecho a estudiar que los niños.',
-      esVerdadero: true,
-      explicacion: '¡Verdadero! La educación es un derecho universal para todas y todos.'
-    },
-    {
-      texto: 'Solo los niños pueden ser líderes en la escuela.',
-      esVerdadero: false,
-      explicacion: '¡Falso! Cualquier persona puede ser líder, sin importar su género.'
-    },
-    {
-      texto: 'Está bien burlarse de alguien por ser diferente.',
-      esVerdadero: false,
-      explicacion: '¡Falso! Todos merecemos respeto. La diversidad nos hace más fuertes.'
-    },
-    {
-      texto: 'Las mujeres han contribuido enormemente a la ciencia y la tecnología.',
-      esVerdadero: true,
-      explicacion: '¡Verdadero! Desde Marie Curie hasta mujeres programadoras como Ada Lovelace, las mujeres han transformado el mundo.'
-    },
-    {
-      texto: 'Si ves que molestan a una compañera, lo mejor es no decir nada.',
-      esVerdadero: false,
-      explicacion: '¡Falso! Si ves una situación de acoso, debes buscar ayuda de un adulto. ¡Ser valiente es actuar!'
-    }
-  ]
-};
-
-export default function VerdaderoFalso({ datos, onFinalizar }) {
-  const datosJuego = datos || datosPorDefecto;
+export default function VerdaderoFalso({ idMinijuego, reactivosBD, onFinalizar }) {
   const [indiceActual, setIndiceActual] = useState(0);
   const [estaRespondido, setEstaRespondido] = useState(false);
   const [respuestaUsuario, setRespuestaUsuario] = useState(null);
+  
+  const [esCorrectaDelServer, setEsCorrectaDelServer] = useState(false);
+  const [mensajeAdi, setMensajeAdi] = useState('');
+  
   const [puntos, setPuntos] = useState(0);
   const [racha, setRacha] = useState(0);
   const [juegoTerminado, setJuegoTerminado] = useState(false);
+  const [procesando, setProcesando] = useState(false);
 
-  const afirmacion = datosJuego.afirmaciones[indiceActual];
-  const totalAfirmaciones = datosJuego.afirmaciones.length;
+  const [opcionesActuales, setOpcionesActuales] = useState([]);
 
-  const responder = (seleccion) => {
-    if (estaRespondido) return;
+  const afirmacion = reactivosBD ? reactivosBD[indiceActual] : null;
+  const totalAfirmaciones = reactivosBD ? reactivosBD.length : 0;
 
-    setRespuestaUsuario(seleccion);
-    setEstaRespondido(true);
+  useEffect(() => {
+    const cargarOpciones = async () => {
+      try {
+        const opciones = await obtenerOpcionesReactivo(afirmacion.idreactivo);
+        setOpcionesActuales(opciones);
+      } catch (error) {
+        console.error("Error al cargar opciones", error);
+      }
+    };
+    if (afirmacion) {
+      cargarOpciones();
+    }
+  }, [afirmacion]);
 
-    const esCorrecta = seleccion === afirmacion.esVerdadero;
+  if (!reactivosBD || reactivosBD.length === 0) {
+    return <div className="p-4 bg-amber-50 rounded-xl text-amber-800">Cargando reactivos del servidor...</div>;
+  }
+
+  const responder = async (opcion) => {
+    if (estaRespondido || procesando) return;
     
-    if (esCorrecta) {
-      setPuntos((prev) => prev + 10 + (racha * 5)); // Bonus por racha
-      setRacha((prev) => prev + 1);
-    } else {
-      setRacha(0);
+    setProcesando(true);
+    setRespuestaUsuario(opcion.idopcion);
+
+    try {
+      const resultado = await responderReactivo(afirmacion.idreactivo, opcion.idopcion);
+      
+      setEstaRespondido(true);
+      setEsCorrectaDelServer(resultado.es_correcta);
+      setMensajeAdi(resultado.mensaje);
+      
+      if (resultado.es_correcta) {
+        setPuntos((prev) => prev + resultado.puntaje_obtenido + (racha * 5));
+        setRacha((prev) => prev + 1);
+      } else {
+        setRacha(0);
+      }
+    } catch (error) {
+      console.error("Error al validar", error);
+    } finally {
+      setProcesando(false);
     }
   };
 
@@ -64,50 +68,40 @@ export default function VerdaderoFalso({ datos, onFinalizar }) {
       setIndiceActual(indiceActual + 1);
       setEstaRespondido(false);
       setRespuestaUsuario(null);
+      setEsCorrectaDelServer(false);
+      setMensajeAdi('');
     } else {
+      finalizarJuego();
+    }
+  };
+
+  const finalizarJuego = async () => {
+    try {
+      const res = await registrarResultadoMinijuego(idMinijuego, puntos, true);
       setJuegoTerminado(true);
+      if (onFinalizar) {
+        onFinalizar({ puntos, insignia: res?.nombre_insignia || 'Insignia Completada' });
+      }
+    } catch (error) {
+      console.error("Error guardando final", error);
+      setJuegoTerminado(true);
+      if (onFinalizar) onFinalizar({ puntos });
     }
   };
 
-  const finalizarJuego = () => {
-    if (onFinalizar) {
-      onFinalizar({ puntos, insignia: '💜 Detective de la Verdad' });
-    }
-  };
-
-  if (juegoTerminado) {
-    return (
-      <div className="w-full max-w-2xl mx-auto bg-slate-50 p-6 rounded-3xl shadow-lg text-center">
-        <h2 className="text-3xl font-black text-indigo-600 mb-6">¡Gran Trabajo! 🎊</h2>
-        <div className="text-6xl mb-6">💜🕵️‍♀️💜</div>
-        <p className="text-xl font-bold text-slate-700 mb-2">Completaste:</p>
-        <p className="text-2xl font-bold text-emerald-600 mb-8">{datosJuego.titulo}</p>
-        
-        <div className="grid grid-cols-2 gap-4 mb-8">
-          <div className="bg-white p-6 rounded-2xl shadow-sm">
-            <p className="text-lg text-slate-600 mb-2">Puntaje</p>
-            <p className="text-4xl font-black text-indigo-500">{puntos}</p>
-          </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm">
-            <p className="text-lg text-slate-600 mb-2">Mejor Racha</p>
-            <p className="text-4xl font-black text-amber-500">🔥 {racha}</p>
-          </div>
-        </div>
-
-        <button 
-          onClick={finalizarJuego}
-          className="w-full sm:w-auto px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl text-lg shadow-md transition-transform transform hover:scale-105"
-        >
-          Finalizar Juego 🎯
-        </button>
-      </div>
-    );
+  if (!reactivosBD || reactivosBD.length === 0) {
+    return <div className="p-4 bg-amber-50 rounded-xl text-amber-800">Cargando reactivos del servidor...</div>;
   }
+
+  if (juegoTerminado) return null;
+
+  const opcionVerdadera = opcionesActuales.find(o => o.texto.toLowerCase().includes('verdadero') || o.texto.toLowerCase().includes('sí') || o.texto.toLowerCase() === 'si') || opcionesActuales[0];
+  const opcionFalsa = opcionesActuales.find(o => o.texto.toLowerCase().includes('falso') || o.texto.toLowerCase().includes('no')) || opcionesActuales[1];
 
   return (
     <div className="w-full max-w-2xl mx-auto bg-slate-50 p-6 rounded-3xl shadow-lg">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-black text-indigo-600">{datosJuego.titulo}</h2>
+        <h2 className="text-2xl font-black text-indigo-600">Verdadero o Falso</h2>
         <div className="flex gap-2">
           {racha > 1 && (
             <div className="bg-amber-100 px-3 py-2 rounded-2xl font-bold text-amber-600 shadow-sm flex items-center gap-1">
@@ -126,55 +120,54 @@ export default function VerdaderoFalso({ datos, onFinalizar }) {
         </div>
         <div className="bg-white p-8 rounded-3xl shadow-sm min-h-[160px] flex items-center justify-center text-center">
           <p className="text-2xl font-bold text-slate-800 leading-snug">
-            "{afirmacion.texto}"
+            "{afirmacion.textopregunta || afirmacion.enunciado || afirmacion.pregunta}"
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <button
-          onClick={() => responder(true)}
-          disabled={estaRespondido}
-          className={`p-6 rounded-3xl border-4 font-black text-2xl transition-all transform flex flex-col items-center justify-center gap-2 ${
-            !estaRespondido
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:scale-105'
-              : estaRespondido && afirmacion.esVerdadero
-              ? 'border-emerald-500 bg-emerald-500 text-white'
-              : estaRespondido && respuestaUsuario === true && !afirmacion.esVerdadero
-              ? 'border-rose-500 bg-rose-100 text-rose-500 opacity-50'
-              : 'border-slate-200 bg-slate-100 text-slate-400 opacity-50'
-          }`}
-        >
-          <span className="text-5xl">✅</span>
-          VERDADERO
-        </button>
+      {opcionesActuales.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+          {[opcionVerdadera, opcionFalsa].map((opcion, idx) => {
+            if (!opcion) return null;
+            const esBotonVerdadero = idx === 0;
+            const icono = esBotonVerdadero ? '✅' : '❌';
+            const baseColor = esBotonVerdadero ? 'emerald' : 'rose';
+            
+            let css = `p-6 rounded-3xl border-4 font-black text-2xl transition-all flex flex-col items-center justify-center gap-2 border-${baseColor}-200 bg-${baseColor}-50 text-${baseColor}-600 hover:bg-${baseColor}-100 hover:scale-105 transform`;
+            
+            if (estaRespondido) {
+               if (respuestaUsuario === opcion.idopcion) {
+                  css = esCorrectaDelServer 
+                    ? `p-6 rounded-3xl border-4 font-black text-2xl transition-all border-emerald-500 bg-emerald-500 text-white flex flex-col items-center justify-center gap-2`
+                    : `p-6 rounded-3xl border-4 font-black text-2xl transition-all border-rose-500 bg-rose-100 text-rose-500 opacity-50 flex flex-col items-center justify-center gap-2`;
+               } else {
+                  css = `p-6 rounded-3xl border-4 font-black text-2xl transition-all border-slate-200 bg-slate-100 text-slate-400 opacity-50 flex flex-col items-center justify-center gap-2`;
+               }
+            }
 
-        <button
-          onClick={() => responder(false)}
-          disabled={estaRespondido}
-          className={`p-6 rounded-3xl border-4 font-black text-2xl transition-all transform flex flex-col items-center justify-center gap-2 ${
-            !estaRespondido
-              ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:scale-105'
-              : estaRespondido && !afirmacion.esVerdadero
-              ? 'border-emerald-500 bg-emerald-500 text-white'
-              : estaRespondido && respuestaUsuario === false && afirmacion.esVerdadero
-              ? 'border-rose-500 bg-rose-100 text-rose-500 opacity-50'
-              : 'border-slate-200 bg-slate-100 text-slate-400 opacity-50'
-          }`}
-        >
-          <span className="text-5xl">❌</span>
-          FALSO
-        </button>
-      </div>
+            return (
+              <button
+                key={opcion.idopcion}
+                onClick={() => responder(opcion)}
+                disabled={estaRespondido || procesando}
+                className={css}
+              >
+                <span className="text-5xl">{icono}</span>
+                {opcion.texto.toUpperCase()}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {estaRespondido && (
         <div className={`p-5 rounded-2xl mb-6 font-bold flex flex-col gap-2 ${
-          respuestaUsuario === afirmacion.esVerdadero ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
+          esCorrectaDelServer ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
         }`}>
           <div className="flex items-center gap-2 text-xl">
-            {respuestaUsuario === afirmacion.esVerdadero ? '🌟 ¡Bien hecho!' : '💡 ¡Aprende algo nuevo!'}
+            {esCorrectaDelServer ? '🌟 ¡Bien hecho!' : '💡 ¡Aprende algo nuevo!'}
           </div>
-          <p className="text-lg">{afirmacion.explicacion}</p>
+          <p className="text-lg">🦔 {mensajeAdi}</p>
         </div>
       )}
 

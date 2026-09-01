@@ -34,18 +34,18 @@ export default function PerfilProgreso() {
   }, []);
 
   // Lectura unificada sin fallos de "Grado no registrado"
-  const nombreMostrado = perfilBD?.nombre 
-    || usuarioAuth?.user_metadata?.nombre 
-    || usuarioAuth?.email?.split('@')[0] 
+  const nombreMostrado = perfilBD?.nombre
+    || usuarioAuth?.user_metadata?.nombre
+    || usuarioAuth?.email?.split('@')[0]
     || 'Estudiante';
 
-  const gradoMostrado = perfilBD?.grado 
-    || usuarioAuth?.user_metadata?.grado 
-    || localStorage.getItem('ada_grado') 
+  const gradoMostrado = perfilBD?.grado
+    || usuarioAuth?.user_metadata?.grado
+    || localStorage.getItem('ada_grado')
     || '4.º Grado (Primaria)';
 
-  const regionMostrada = perfilBD?.region 
-    || usuarioAuth?.user_metadata?.region 
+  const regionMostrada = perfilBD?.region
+    || usuarioAuth?.user_metadata?.region
     || 'Jinotega';
 
   // Estadísticas que leen la actividad recién realizada
@@ -70,7 +70,7 @@ export default function PerfilProgreso() {
         {/* Encabezado Principal */}
         <header className="flex justify-between items-center pb-6 border-b border-slate-100 mb-8">
           <img src={logoHorizontal} alt="ADA Logo" className="h-9 w-auto object-contain" />
-          <button 
+          <button
             onClick={() => navigate('/rutaAprendizaje')}
             className="text-slate-500 hover:text-indigo-600 font-bold text-sm transition-colors"
           >
