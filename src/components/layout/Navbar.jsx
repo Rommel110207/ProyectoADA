@@ -79,7 +79,7 @@ export default function Navbar() {
           {inicial}
         </div>
         <div className="hidden sm:flex flex-col text-left">
-          <span className="text-sm font-display font-semibold text-ada-text-dark leading-tight">
+          <span className="text-sm font-display font-semibold text-ada-text leading-tight">
             {usuario.nombre || 'Cargando...'}
           </span>
           {usuario.tipo && (

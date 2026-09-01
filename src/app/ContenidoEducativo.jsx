@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 // Importamos a ADA en SVG para que acompañe la lectura
-import adiGuia from '../assets/adi_saludando.svg'; 
+import adiGuia from '../assets/adi_saludando.svg';
 import {
   obtenerCompetenciasPorUnidad,
   obtenerContenidoPorCompetencia,
@@ -70,7 +70,7 @@ export default function ContenidoEducativo() {
     <div className="min-h-screen bg-ada-bg font-body text-ada-text flex flex-col">
       <header className="bg-white border-b border-ada-bg-secondary px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-50">
         <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
-        <button 
+        <button
           onClick={() => navigate(-1)} // También puede ser navigate('/rutaAprendizaje')
           className="text-sm font-display font-bold text-ada-text-secondary hover:text-ada-purple transition-colors"
         >
@@ -86,7 +86,7 @@ export default function ContenidoEducativo() {
               <p className="text-ada-text-secondary font-display font-medium">Cargando contenido...</p>
             </div>
           )}
-          
+
           {error && (
             <div className="bg-ada-error-bg text-ada-error-text px-6 py-4 rounded-xl font-bold border border-ada-error/20 inline-block mb-4">
               {error}
@@ -107,7 +107,7 @@ export default function ContenidoEducativo() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Contenido Principal (Lectura) */}
                 <div className="lg:col-span-2 bg-white rounded-3xl p-8 border border-ada-bg-secondary shadow-sm">
-                  
+
                   {/* Espacio para la ilustración del tema */}
                   <div className="bg-ada-bg-secondary rounded-2xl h-64 flex flex-col items-center justify-center border border-ada-bg-secondary mb-8 overflow-hidden relative">
                      <span className="text-ada-text-secondary/50 font-display font-bold">
@@ -127,7 +127,7 @@ export default function ContenidoEducativo() {
 
                 {/* Adi Te Acompaña (Sidebar de ayuda) */}
                 <div className="bg-ada-info-bg rounded-3xl p-6 border border-ada-info/20 shadow-sm flex flex-col justify-between relative overflow-hidden h-fit">
-                  
+
                   {/* Decoración de fondo */}
                   <div className="absolute -top-10 -right-10 w-32 h-32 bg-ada-info opacity-10 rounded-full blur-2xl"></div>
 
@@ -140,33 +140,19 @@ export default function ContenidoEducativo() {
                         Adi te acompaña
                       </h3>
                     </div>
-                    
+
                     <blockquote className="text-ada-info-text font-medium text-sm mb-6 bg-white/60 p-5 rounded-2xl border border-white">
                       «Lee la situación y piensa: ¿qué harías tú?»
                     </blockquote>
- feature/design-ada
-                    
+
                     <p className="text-xs font-bold text-ada-info-text/80 mb-6 uppercase tracking-wider">
-                      Cuando estés lista, pasa al minijuego.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={handleIrAlMinijuego}
-                    disabled={minijuegos.length === 0}
-                    className="relative z-10 w-full py-4 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-sm rounded-xl shadow-md focus:ring-2 focus:ring-ada-purple-light transition-all disabled:bg-ada-purple-disabled disabled:text-ada-text-secondary disabled:shadow-none"
-                  >
-                    Ir al minijuego 🎮
-                  </button>
-
-                    <p className="text-xs font-bold text-amber-800">
                       Cuando estés lista, elige una actividad para practicar.
                     </p>
                   </div>
 
-                  <div className="mt-6 space-y-3">
+                  <div className="relative z-10 space-y-3">
                     {minijuegos.length === 0 && (
-                      <p className="text-xs text-amber-700 font-bold text-center">
+                      <p className="text-xs text-ada-info-text/70 font-bold text-center">
                         Todavía no hay minijuegos para esta competencia.
                       </p>
                     )}
@@ -174,13 +160,12 @@ export default function ContenidoEducativo() {
                       <button
                         key={minijuego.idminijuego}
                         onClick={() => handleIrAlMinijuego(minijuego)}
-                        className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-md border-b-4 border-indigo-800 transition-active active:scale-95"
+                        className="w-full py-3.5 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-sm rounded-xl shadow-md focus:ring-2 focus:ring-ada-purple-light transition-all"
                       >
                         🎮 {minijuego.titulo}
                       </button>
                     ))}
                   </div>
- feature/interfaz-principal
                 </div>
               </div>
             </>
