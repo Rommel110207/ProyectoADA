@@ -49,7 +49,7 @@ export default function MainLayout({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-ada-bg-light flex flex-col">
+    <div className="min-h-screen bg-ada-bg flex flex-col">
       
       {/* Header / Navbar Principal */}
       <header className="bg-white px-6 py-4 flex items-center justify-between sticky top-0 z-50 shadow-sm border-b border-gray-100">
@@ -78,7 +78,7 @@ export default function MainLayout({ children }) {
             {inicial}
           </div>
           <div className="hidden md:flex flex-col text-left">
-            <span className="font-display font-semibold text-ada-text-dark text-sm leading-tight">
+            <span className="font-display font-semibold text-ada-text text-sm leading-tight">
               {usuario.nombre || 'Cargando...'}
             </span>
             {usuario.tipo && (

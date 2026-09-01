@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
-import adiSaludando from '../assets/adi_saludando.svg'; 
+import adiSaludando from '../assets/adi_saludando.svg';
 import { supabase } from '../lib/supabaseClient';
 import { obtenerPerfilUsuario } from '../features/auth/authService';
 import { obtenerUnidadesPorGrado, obtenerMinijuegosPorUnidad } from '../features/catalog/catalogoService';
@@ -119,7 +119,7 @@ export default function RutaAprendizaje() {
 
         {/* Banner de Bienvenida */}
         <div className="bg-ada-night text-white rounded-3xl p-8 mb-8 flex flex-col-reverse md:flex-row justify-between items-center gap-6 relative overflow-hidden">
-          
+
           {/* Brillo de fondo para darle profundidad */}
           <div className="absolute top-0 right-0 w-64 h-64 bg-ada-purple rounded-full blur-[80px] opacity-40 -z-0"></div>
 
@@ -127,25 +127,20 @@ export default function RutaAprendizaje() {
             <span className="text-xs font-display font-bold uppercase tracking-widest text-ada-yellow">
               RUTA DE APRENDIZAJE · {grado.toUpperCase()}
             </span>
-feature/design-ada
             <h1 className="text-3xl font-display font-black mt-2 mb-2 text-white">
               ¡Hola de nuevo, {usuario}! 👋
             </h1>
             <p className="text-ada-bg-secondary text-sm font-medium">
-              Continúa con tus lecciones para ganar más insignias.
+              Completa todos los minijuegos de una unidad para desbloquear la siguiente.
             </p>
           </div>
 
           <div className="z-10">
-            <img 
-              src={adiSaludando} 
-              alt="Mascota ADA" 
+            <img
+              src={adiSaludando}
+              alt="Mascota ADA"
               className="w-24 md:w-32 h-auto object-contain drop-shadow-lg"
             />
-
-            <h1 className="text-3xl font-black mt-1">¡Hola de nuevo, {usuario}! 👋</h1>
-            <p className="text-indigo-200 text-sm mt-1">Completa todos los minijuegos de una unidad para desbloquear la siguiente.</p>
- feature/interfaz-principal
           </div>
         </div>
 
@@ -176,65 +171,53 @@ feature/design-ada
             {unidades.map((unidad) => (
               <div
                 key={unidad.idunidad}
- feature/design-ada
-                className="p-6 rounded-2xl border border-ada-bg-secondary bg-white hover:border-ada-purple transition-all flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm group hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <h3 className="font-display font-bold text-ada-text text-lg group-hover:text-ada-purple transition-colors">
-                      Unidad {unidad.orden} · {unidad.titulo}
-                    </h3>
-
-                className={`p-6 rounded-2xl border transition-all flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${
+                className={`p-6 rounded-2xl border transition-all flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm group ${
                   unidad.bloqueada
-                    ? 'bg-slate-100 border-slate-200 opacity-60'
+                    ? 'bg-ada-bg-secondary border-ada-bg-secondary opacity-60'
                     : unidad.completada
-                    ? 'bg-emerald-50/50 border-emerald-200 shadow-sm'
-                    : 'bg-indigo-50/50 border-indigo-200 shadow-sm'
+                    ? 'bg-ada-success-bg border-ada-success/30'
+                    : 'bg-white border-ada-bg-secondary hover:border-ada-purple hover:shadow-md'
                 }`}
               >
                 <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <h3 className="font-extrabold text-slate-800 text-lg">Unidad {unidad.orden} · {unidad.titulo}</h3>
+                  <div className="flex items-center gap-3 mb-1 flex-wrap">
+                    <h3 className="font-display font-bold text-ada-text text-lg group-hover:text-ada-purple transition-colors">
+                      Unidad {unidad.orden} · {unidad.titulo}
+                    </h3>
                     {unidad.completada && (
-                      <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                      <span className="bg-ada-success-bg text-ada-success-text text-[10px] font-bold px-2 py-0.5 rounded-full uppercase border border-ada-success/20">
                         Completada
                       </span>
                     )}
                     {unidad.bloqueada && (
-                      <span className="bg-slate-200 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                      <span className="bg-ada-bg-secondary text-ada-text-secondary text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
                         🔒 Bloqueada
                       </span>
                     )}
                     {!unidad.bloqueada && !unidad.completada && unidad.completados > 0 && (
-                      <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                      <span className="bg-ada-purple-disabled text-ada-purple text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
                         En progreso
                       </span>
                     )}
- feature/interfaz-principal
                   </div>
-                  <span className="text-xs font-bold text-slate-400">
+                  <span className="text-xs font-bold text-ada-text-secondary">
                     {unidad.totalMinijuegos > 0
                       ? `${unidad.completados} / ${unidad.totalMinijuegos} minijuegos completados`
                       : 'Sin minijuegos publicados todavía'}
                   </span>
                   {unidad.bloqueada && (
-                    <p className="text-xs text-slate-400 mt-1">Completa la unidad anterior para desbloquear esta.</p>
+                    <p className="text-xs text-ada-text-secondary mt-1">Completa la unidad anterior para desbloquear esta.</p>
                   )}
                 </div>
 
                 <button
                   onClick={() => handleEntrarUnidad(unidad)}
-feature/design-ada
-                  className="px-6 py-3 rounded-xl font-display font-bold text-sm transition-all whitespace-nowrap bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed focus:ring-2 focus:ring-ada-purple-light text-white shadow-sm"
-
                   disabled={unidad.bloqueada}
-                  className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap ${
+                  className={`px-6 py-3 rounded-xl font-display font-bold text-sm transition-all whitespace-nowrap ${
                     unidad.bloqueada
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'
+                      ? 'bg-ada-bg-secondary text-ada-text-secondary cursor-not-allowed'
+                      : 'bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed focus:ring-2 focus:ring-ada-purple-light text-white shadow-sm'
                   }`}
- feature/interfaz-principal
                 >
                   {unidad.bloqueada ? 'Bloqueada' : 'Entrar a la unidad'}
                 </button>
