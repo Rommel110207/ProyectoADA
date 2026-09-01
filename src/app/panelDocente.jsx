@@ -70,27 +70,27 @@ export default function PanelDocente() {
   const completadas = estudiantes.filter((e) => e.progreso === 100).length;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+    <div className="min-h-screen bg-ada-bg flex flex-col font-body">
       
       {/* Navbar Exclusivo del Docente */}
-      <header className="bg-white border-b border-slate-200/80 px-8 py-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
+      <header className="bg-white border-b border-ada-bg-secondary px-8 py-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
           <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
-          <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full uppercase">
+          <span className="bg-ada-info-bg text-ada-info-text text-xs font-display font-black px-3 py-1 rounded-full uppercase tracking-wider">
             Panel Docente
           </span>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-6">
           <button 
             onClick={obtenerEstudiantes} 
-            className="text-xs font-bold text-slate-600 hover:text-indigo-600 transition-colors"
+            className="text-xs font-display font-bold text-ada-text-secondary hover:text-ada-teal transition-colors"
           >
             🔄 Recargar
           </button>
           <button
             onClick={handleCerrarSesion}
-            className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl transition-colors"
+            className="bg-ada-bg-secondary hover:bg-ada-purple-disabled text-ada-text text-xs font-display font-bold px-5 py-2.5 rounded-xl transition-colors"
           >
             Cerrar Sesión
           </button>
@@ -101,13 +101,15 @@ export default function PanelDocente() {
       <main className="flex-1 w-full max-w-6xl mx-auto p-6">
         
         {/* Encabezado */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 rounded-3xl p-8 text-white mb-8 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block">
+        <div className="bg-ada-night rounded-3xl p-8 text-white mb-8 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative overflow-hidden">
+          <div className="absolute -top-10 -right-10 w-64 h-64 bg-ada-teal rounded-full blur-[80px] opacity-20 -z-0"></div>
+          
+          <div className="z-10">
+            <span className="bg-ada-teal/20 text-ada-teal border border-ada-teal/30 text-xs font-display font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3 inline-block">
               Gestión Pedagógica
             </span>
-            <h1 className="text-3xl font-black tracking-tight">Seguimiento de Estudiantes</h1>
-            <p className="text-indigo-200 text-sm mt-1 max-w-xl">
+            <h1 className="text-3xl font-display font-black tracking-tight text-white mb-2">Seguimiento de Estudiantes</h1>
+            <p className="text-ada-bg-secondary text-sm font-medium max-w-xl">
               Consulta en tiempo real el progreso de las alumnas registradas en la base de datos.
             </p>
           </div>
@@ -115,41 +117,41 @@ export default function PanelDocente() {
 
         {/* Tarjetas de Métricas */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex items-center gap-4">
-            <div className="bg-indigo-50 text-indigo-600 p-4 rounded-2xl text-2xl font-black">👩‍🎓</div>
+          <div className="bg-white rounded-3xl p-6 border border-ada-bg-secondary shadow-sm flex items-center gap-5">
+            <div className="bg-ada-purple-disabled text-ada-purple p-4 rounded-2xl text-2xl font-black">👩‍🎓</div>
             <div>
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Estudiantes Registradas</span>
-              <p className="text-2xl font-black text-slate-800">{cargando ? '...' : totalAlumnas}</p>
+              <span className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Registradas</span>
+              <p className="text-3xl font-display font-black text-ada-text mt-1">{cargando ? '...' : totalAlumnas}</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex items-center gap-4">
-            <div className="bg-emerald-50 text-emerald-600 p-4 rounded-2xl text-2xl font-black">📈</div>
+          <div className="bg-white rounded-3xl p-6 border border-ada-bg-secondary shadow-sm flex items-center gap-5">
+            <div className="bg-ada-info-bg text-ada-info-text p-4 rounded-2xl text-2xl font-black">📈</div>
             <div>
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Promedio de Progreso</span>
-              <p className="text-2xl font-black text-slate-800">{cargando ? '...' : `${promedioProgreso}%`}</p>
+              <span className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Progreso Global</span>
+              <p className="text-3xl font-display font-black text-ada-text mt-1">{cargando ? '...' : `${promedioProgreso}%`}</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex items-center gap-4">
-            <div className="bg-amber-50 text-amber-600 p-4 rounded-2xl text-2xl font-black">🏆</div>
+          <div className="bg-white rounded-3xl p-6 border border-ada-bg-secondary shadow-sm flex items-center gap-5">
+            <div className="bg-ada-warning-bg text-ada-warning-text p-4 rounded-2xl text-2xl font-black">🏆</div>
             <div>
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Módulos Finalizados</span>
-              <p className="text-2xl font-black text-slate-800">{cargando ? '...' : completadas}</p>
+              <span className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Finalizadas</span>
+              <p className="text-3xl font-display font-black text-ada-text mt-1">{cargando ? '...' : completadas}</p>
             </div>
           </div>
         </div>
 
         {errorBD && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold">
+          <div className="mb-6 p-4 rounded-xl bg-ada-error-bg border border-ada-error/20 text-ada-error-text text-sm font-bold shadow-sm">
             ⚠️ {errorBD}
           </div>
         )}
 
         {/* Tabla de Alumnas */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
-            <h2 className="text-xl font-extrabold text-slate-800">Alumnas en la plataforma</h2>
+        <div className="bg-white rounded-3xl border border-ada-bg-secondary shadow-sm p-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
+            <h2 className="text-xl font-display font-black text-ada-text">Alumnas en la plataforma</h2>
             
             <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
               <input
@@ -157,18 +159,18 @@ export default function PanelDocente() {
                 placeholder="Buscar por nombre..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-indigo-500 w-full sm:w-64"
+                className="px-5 py-3 rounded-xl border border-ada-bg-secondary text-sm font-medium focus:outline-none focus:border-ada-teal focus:ring-1 focus:ring-ada-teal w-full sm:w-64 bg-ada-bg"
               />
 
-              <div className="flex bg-slate-100 p-1 rounded-xl">
+              <div className="flex bg-ada-bg-secondary p-1 rounded-xl">
                 {['Todos', '4.º Grado', '5.º Grado', '6.º Grado'].map((grado) => (
                   <button
                     key={grado}
                     onClick={() => setFiltroGrado(grado)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`px-4 py-2 rounded-lg text-xs font-display font-bold transition-all ${
                       filtroGrado === grado
-                        ? 'bg-white text-indigo-900 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800'
+                        ? 'bg-white text-ada-teal shadow-sm'
+                        : 'text-ada-text-secondary hover:text-ada-text'
                     }`}
                   >
                     {grado === 'Todos' ? 'Todos' : grado.replace(' Grado', '')}
@@ -181,61 +183,64 @@ export default function PanelDocente() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100 text-slate-400 text-xs uppercase tracking-wider">
-                  <th className="py-4 px-6 font-extrabold">Estudiante</th>
-                  <th className="py-4 px-6 font-extrabold">Grado</th>
-                  <th className="py-4 px-6 font-extrabold">Progreso General</th>
-                  <th className="py-4 px-6 font-extrabold text-center">Retos</th>
-                  <th className="py-4 px-6 font-extrabold">Registro</th>
-                  <th className="py-4 px-6 font-extrabold">Estado</th>
+                <tr className="bg-ada-bg border-b border-ada-bg-secondary text-ada-text-secondary text-xs font-display uppercase tracking-widest">
+                  <th className="py-4 px-6 font-bold rounded-tl-xl">Estudiante</th>
+                  <th className="py-4 px-6 font-bold">Grado</th>
+                  <th className="py-4 px-6 font-bold">Progreso</th>
+                  <th className="py-4 px-6 font-bold text-center">Retos</th>
+                  <th className="py-4 px-6 font-bold">Registro</th>
+                  <th className="py-4 px-6 font-bold rounded-tr-xl">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-medium">
+              <tbody className="divide-y divide-ada-bg-secondary font-medium">
                 {cargando ? (
                   <tr>
-                    <td colSpan="6" className="text-center py-8 text-slate-400 font-bold">
-                      Cargando lista de estudiantes...
+                    <td colSpan="6" className="text-center py-10 text-ada-text-secondary font-bold">
+                      <div className="flex justify-center items-center gap-3">
+                         <div className="w-5 h-5 border-2 border-ada-teal border-t-transparent rounded-full animate-spin"></div>
+                         Cargando estudiantes...
+                      </div>
                     </td>
                   </tr>
                 ) : estudiantesFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="text-center py-8 text-slate-400">
+                    <td colSpan="6" className="text-center py-10 text-ada-text-secondary">
                       No hay estudiantes registradas con esos criterios.
                     </td>
                   </tr>
                 ) : (
                   estudiantesFiltrados.map((est) => (
-                    <tr key={est.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-4 px-6 font-bold text-slate-800">
+                    <tr key={est.id} className="hover:bg-ada-bg transition-colors">
+                      <td className="py-5 px-6 font-display font-bold text-ada-text">
                         {est.nombre}
                         {est.correo && (
-                          <span className="block text-xs text-slate-400 font-normal">{est.correo}</span>
+                          <span className="block text-xs font-body text-ada-text-secondary font-normal mt-0.5">{est.correo}</span>
                         )}
                       </td>
-                      <td className="py-4 px-6 text-slate-500">{est.grado}</td>
-                      <td className="py-4 px-6">
+                      <td className="py-5 px-6 text-ada-text-secondary">{est.grado}</td>
+                      <td className="py-5 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-32 bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                          <div className="w-32 bg-ada-bg-secondary h-2.5 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-indigo-600 rounded-full transition-all duration-500"
+                              className="h-full bg-ada-teal rounded-full transition-all duration-500"
                               style={{ width: `${est.progreso}%` }}
                             ></div>
                           </div>
-                          <span className="text-xs font-bold text-slate-700">{est.progreso}%</span>
+                          <span className="text-xs font-display font-bold text-ada-text">{est.progreso}%</span>
                         </div>
                       </td>
-                      <td className="py-4 px-6 text-center">
-                        <span className="bg-indigo-50 text-indigo-700 font-bold px-2.5 py-1 rounded-lg text-xs">
+                      <td className="py-5 px-6 text-center">
+                        <span className="bg-ada-info-bg text-ada-info-text font-display font-bold px-3 py-1 rounded-lg text-xs">
                           {est.retos} completados
                         </span>
                       </td>
-                      <td className="py-4 px-6 text-slate-400 text-xs">{est.fechaRegistro}</td>
-                      <td className="py-4 px-6">
+                      <td className="py-5 px-6 text-ada-text-secondary text-xs">{est.fechaRegistro}</td>
+                      <td className="py-5 px-6">
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-bold inline-block ${
+                          className={`px-3 py-1 rounded-full text-xs font-display font-bold inline-block ${
                             est.activo
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-rose-100 text-rose-800'
+                              ? 'bg-ada-success-bg text-ada-success-text'
+                              : 'bg-ada-error-bg text-ada-error-text'
                           }`}
                         >
                           {est.activo ? 'Activa' : 'Inactiva'}

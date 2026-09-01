@@ -71,38 +71,39 @@ export default function PerfilProgreso() {
 
   if (cargando) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center font-sans">
-        <p className="text-slate-500 font-bold animate-pulse">Cargando perfil...</p>
+      <div className="min-h-screen bg-ada-bg flex items-center justify-center font-body gap-3">
+        <div className="w-6 h-6 border-4 border-ada-purple border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-ada-text-secondary font-display font-bold">Cargando perfil...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 flex flex-col items-center font-sans">
-      <div className="w-full max-w-5xl bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
+    <div className="min-h-screen bg-ada-bg p-6 flex flex-col items-center font-body">
+      <div className="w-full max-w-5xl bg-white rounded-3xl p-8 shadow-sm border border-ada-bg-secondary">
         
         {/* Encabezado Principal */}
-        <header className="flex justify-between items-center pb-6 border-b border-slate-100 mb-8">
+        <header className="flex justify-between items-center pb-6 border-b border-ada-bg-secondary mb-8">
           <img src={logoHorizontal} alt="ADA Logo" className="h-9 w-auto object-contain" />
           <button
             onClick={() => navigate('/rutaAprendizaje')}
-            className="text-slate-500 hover:text-indigo-600 font-bold text-sm transition-colors"
+            className="text-ada-text-secondary hover:text-ada-purple font-display font-bold text-sm transition-colors"
           >
             ← Inicio
           </button>
         </header>
 
-        {}
-        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200/60 flex items-center gap-6 mb-8">
-          <div className="w-20 h-20 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-3xl shadow-sm">
+        {/* Tarjeta de Usuario */}
+        <div className="bg-ada-bg rounded-3xl p-6 border border-ada-bg-secondary flex items-center gap-6 mb-8">
+          <div className="w-20 h-20 rounded-2xl bg-ada-purple text-white flex items-center justify-center font-display font-black text-3xl shadow-sm">
             {inicial}
           </div>
           <div>
-            <h1 className="text-2xl font-black text-slate-800">{nombreMostrado}</h1>
-            <p className="text-sm font-semibold text-slate-500">
+            <h1 className="text-2xl font-display font-black text-ada-text">{nombreMostrado}</h1>
+            <p className="text-sm font-medium text-ada-text-secondary mt-1">
               {gradoMostrado} · {regionMostrada}
             </p>
-            <span className="inline-block mt-2 text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full uppercase">
+            <span className="inline-block mt-3 text-[10px] font-display font-bold bg-ada-purple-disabled text-ada-purple px-3 py-1 rounded-full uppercase tracking-widest">
               ESTUDIANTE
             </span>
           </div>
@@ -110,33 +111,33 @@ export default function PerfilProgreso() {
 
         {/* Resumen de Estadísticas de Juego */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-amber-50/50 border border-amber-200/80 rounded-2xl p-6 text-center">
-            <span className="text-3xl mb-1 block">⭐</span>
-            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">Mis puntos</span>
-            <p className="text-2xl font-black text-amber-900 mt-1">{puntosMostrados} pts</p>
+          <div className="bg-ada-warning-bg border border-ada-warning/20 rounded-3xl p-6 text-center shadow-sm">
+            <span className="text-3xl mb-2 block">⭐</span>
+            <span className="text-xs font-display font-bold text-ada-warning-text uppercase tracking-wider">Mis puntos</span>
+            <p className="text-2xl font-display font-black text-ada-warning-text mt-1">{puntosMostrados} pts</p>
           </div>
 
-          <div className="bg-purple-50/50 border border-purple-200/80 rounded-2xl p-6 text-center">
-            <span className="text-3xl mb-1 block">🏅</span>
-            <span className="text-xs font-bold text-purple-700 uppercase tracking-wider">Mis insignias</span>
-            <p className="text-2xl font-black text-purple-900 mt-1">{insigniasMostradas} obtenidas</p>
+          <div className="bg-ada-purple-disabled border border-ada-purple/20 rounded-3xl p-6 text-center shadow-sm">
+            <span className="text-3xl mb-2 block">🏅</span>
+            <span className="text-xs font-display font-bold text-ada-purple uppercase tracking-wider">Mis insignias</span>
+            <p className="text-2xl font-display font-black text-ada-purple-pressed mt-1">{insigniasMostradas} obtenidas</p>
           </div>
 
-          <div className="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-6 text-center">
-            <span className="text-3xl mb-1 block">📚</span>
-            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Mi avance</span>
-            <p className="text-base font-bold text-emerald-900 mt-2">{avanceMostrado}</p>
+          <div className="bg-ada-success-bg border border-ada-success/20 rounded-3xl p-6 text-center shadow-sm">
+            <span className="text-3xl mb-2 block">📚</span>
+            <span className="text-xs font-display font-bold text-ada-success-text uppercase tracking-wider">Mi avance</span>
+            <p className="text-base font-display font-bold text-ada-success-text mt-2">{avanceMostrado}</p>
           </div>
         </div>
 
         {insignias.length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-sm font-black text-slate-500 uppercase tracking-wider mb-3">Mis insignias</h2>
+          <div className="mb-10">
+            <h2 className="text-sm font-display font-black text-ada-text-secondary uppercase tracking-widest mb-4">Mis insignias</h2>
             <div className="flex flex-wrap gap-3">
               {insignias.map((i) => (
                 <span
                   key={i.idinsignia}
-                  className="bg-purple-50 border border-purple-200 text-purple-800 text-sm font-bold px-4 py-2 rounded-full"
+                  className="bg-ada-purple-disabled border border-ada-purple/20 text-ada-purple-pressed text-sm font-display font-bold px-4 py-2 rounded-full shadow-sm"
                 >
                   🥇 {i.insignia?.nombre || 'Insignia'}
                 </span>
@@ -146,15 +147,17 @@ export default function PerfilProgreso() {
         )}
 
         {/* Continua Aprendiendo */}
-        <div className="bg-indigo-900 text-white rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-300">SIGUIENTE META</span>
-            <h3 className="text-2xl font-extrabold mt-1 mb-2">¡Sigue aprendiendo, {nombreMostrado}!</h3>
-            <p className="text-indigo-200 text-sm">Completa más lecciones para aumentar tu nivel.</p>
+        <div className="bg-ada-night text-white rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-48 h-48 bg-ada-purple rounded-full blur-[60px] opacity-30 -z-0"></div>
+          
+          <div className="z-10 text-center md:text-left">
+            <span className="text-xs font-display font-bold uppercase tracking-widest text-ada-yellow">SIGUIENTE META</span>
+            <h3 className="text-2xl font-display font-black mt-2 mb-2">¡Sigue aprendiendo, {nombreMostrado}!</h3>
+            <p className="text-ada-bg-secondary text-sm font-medium">Completa más lecciones para aumentar tu nivel.</p>
           </div>
           <button
             onClick={() => navigate('/rutaAprendizaje')}
-            className="bg-amber-400 hover:bg-amber-300 text-indigo-950 font-black px-6 py-3 rounded-xl transition-all w-full md:w-auto whitespace-nowrap"
+            className="z-10 bg-ada-yellow hover:bg-ada-warning text-ada-warning-text font-display font-black px-8 py-4 rounded-xl transition-all w-full md:w-auto whitespace-nowrap shadow-md focus:ring-2 focus:ring-ada-yellow"
           >
             Continuar actividad
           </button>
