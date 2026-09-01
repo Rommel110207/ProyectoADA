@@ -4,7 +4,8 @@ import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiSaludando from '../assets/adi_saludando.svg'; 
 import { supabase } from '../lib/supabaseClient';
 import { obtenerPerfilUsuario } from '../features/auth/authService';
-import { obtenerUnidadesPorGrado } from '../features/catalog/catalogoService';
+import { obtenerUnidadesPorGrado, obtenerMinijuegosPorUnidad } from '../features/catalog/catalogoService';
+import { obtenerProgresoEstudiante } from '../features/progress/progressService';
 
 export default function RutaAprendizaje() {
   const navigate = useNavigate();
@@ -44,10 +45,40 @@ export default function RutaAprendizaje() {
       return;
     }
 
-    const cargarUnidades = async () => {
+    const cargarUnidadesConProgreso = async () => {
       try {
-        const data = await obtenerUnidadesPorGrado(idGrado);
-        setUnidades(data);
+        const listaUnidades = await obtenerUnidadesPorGrado(idGrado);
+
+        const [minijuegosPorUnidad, progreso] = await Promise.all([
+          Promise.all(listaUnidades.map((u) => obtenerMinijuegosPorUnidad(u.idunidad))),
+          obtenerProgresoEstudiante(),
+        ]);
+
+        const idsCompletados = new Set(
+          progreso.filter((p) => p.fechacompletado).map((p) => p.idminijuego)
+        );
+
+        // Primera pasada: cuántos minijuegos tiene cada unidad y cuántos ya se completaron
+        const conProgreso = listaUnidades.map((u, i) => {
+          const minijuegosDeLaUnidad = minijuegosPorUnidad[i];
+          const totalMinijuegos = minijuegosDeLaUnidad.length;
+          const completados = minijuegosDeLaUnidad.filter((m) => idsCompletados.has(m.idminijuego)).length;
+          return {
+            ...u,
+            totalMinijuegos,
+            completados,
+            // Si la unidad todavía no tiene minijuegos publicados, no la contamos como "completa"
+            completada: totalMinijuegos > 0 && completados === totalMinijuegos,
+          };
+        });
+
+        // Segunda pasada: una unidad está bloqueada si la anterior (por orden) no está completa
+        const conBloqueo = conProgreso.map((u, i) => ({
+          ...u,
+          bloqueada: i > 0 && !conProgreso[i - 1].completada,
+        }));
+
+        setUnidades(conBloqueo);
       } catch (err) {
         setError(err.message || 'No se pudieron cargar las unidades.');
       } finally {
@@ -55,10 +86,11 @@ export default function RutaAprendizaje() {
       }
     };
 
-    cargarUnidades();
+    cargarUnidadesConProgreso();
   }, [idGrado]);
 
   const handleEntrarUnidad = (unidad) => {
+    if (unidad.bloqueada) return;
     navigate('/contenido', { state: { idUnidad: unidad.idunidad, tituloUnidad: unidad.titulo } });
   };
 
@@ -95,6 +127,7 @@ export default function RutaAprendizaje() {
             <span className="text-xs font-display font-bold uppercase tracking-widest text-ada-yellow">
               RUTA DE APRENDIZAJE · {grado.toUpperCase()}
             </span>
+feature/design-ada
             <h1 className="text-3xl font-display font-black mt-2 mb-2 text-white">
               ¡Hola de nuevo, {usuario}! 👋
             </h1>
@@ -109,6 +142,10 @@ export default function RutaAprendizaje() {
               alt="Mascota ADA" 
               className="w-24 md:w-32 h-auto object-contain drop-shadow-lg"
             />
+
+            <h1 className="text-3xl font-black mt-1">¡Hola de nuevo, {usuario}! 👋</h1>
+            <p className="text-indigo-200 text-sm mt-1">Completa todos los minijuegos de una unidad para desbloquear la siguiente.</p>
+ feature/interfaz-principal
           </div>
         </div>
 
@@ -139,6 +176,7 @@ export default function RutaAprendizaje() {
             {unidades.map((unidad) => (
               <div
                 key={unidad.idunidad}
+ feature/design-ada
                 className="p-6 rounded-2xl border border-ada-bg-secondary bg-white hover:border-ada-purple transition-all flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm group hover:shadow-md"
               >
                 <div>
@@ -146,14 +184,59 @@ export default function RutaAprendizaje() {
                     <h3 className="font-display font-bold text-ada-text text-lg group-hover:text-ada-purple transition-colors">
                       Unidad {unidad.orden} · {unidad.titulo}
                     </h3>
+
+                className={`p-6 rounded-2xl border transition-all flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${
+                  unidad.bloqueada
+                    ? 'bg-slate-100 border-slate-200 opacity-60'
+                    : unidad.completada
+                    ? 'bg-emerald-50/50 border-emerald-200 shadow-sm'
+                    : 'bg-indigo-50/50 border-indigo-200 shadow-sm'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center gap-3 mb-1">
+                    <h3 className="font-extrabold text-slate-800 text-lg">Unidad {unidad.orden} · {unidad.titulo}</h3>
+                    {unidad.completada && (
+                      <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                        Completada
+                      </span>
+                    )}
+                    {unidad.bloqueada && (
+                      <span className="bg-slate-200 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                        🔒 Bloqueada
+                      </span>
+                    )}
+                    {!unidad.bloqueada && !unidad.completada && unidad.completados > 0 && (
+                      <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                        En progreso
+                      </span>
+                    )}
+ feature/interfaz-principal
                   </div>
+                  <span className="text-xs font-bold text-slate-400">
+                    {unidad.totalMinijuegos > 0
+                      ? `${unidad.completados} / ${unidad.totalMinijuegos} minijuegos completados`
+                      : 'Sin minijuegos publicados todavía'}
+                  </span>
+                  {unidad.bloqueada && (
+                    <p className="text-xs text-slate-400 mt-1">Completa la unidad anterior para desbloquear esta.</p>
+                  )}
                 </div>
 
                 <button
                   onClick={() => handleEntrarUnidad(unidad)}
+feature/design-ada
                   className="px-6 py-3 rounded-xl font-display font-bold text-sm transition-all whitespace-nowrap bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed focus:ring-2 focus:ring-ada-purple-light text-white shadow-sm"
+
+                  disabled={unidad.bloqueada}
+                  className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap ${
+                    unidad.bloqueada
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'
+                  }`}
+ feature/interfaz-principal
                 >
-                  Entrar a la unidad
+                  {unidad.bloqueada ? 'Bloqueada' : 'Entrar a la unidad'}
                 </button>
               </div>
             ))}
