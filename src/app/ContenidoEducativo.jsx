@@ -53,15 +53,14 @@ export default function ContenidoEducativo() {
     cargarDatos();
   }, [idUnidad]);
 
-  const handleIrAlMinijuego = () => {
-    if (minijuegos.length > 0) {
-      navigate('/minijuego', {
-        state: {
-          idMinijuego: minijuegos[0].idminijuego,
-          tituloMinijuego: minijuegos[0].titulo,
-        },
-      });
-    }
+  const handleIrAlMinijuego = (minijuego) => {
+    navigate('/minijuego', {
+      state: {
+        idMinijuego: minijuego.idminijuego,
+        tituloMinijuego: minijuego.titulo,
+        tipomecanica: minijuego.tipomecanica,
+      },
+    });
   };
 
   return (
@@ -115,16 +114,27 @@ export default function ContenidoEducativo() {
                     <blockquote className="italic text-amber-900 font-medium text-sm mb-4 bg-white/80 p-4 rounded-2xl border border-amber-200">
                       «Lee la situación y piensa: ¿qué harías tú?»
                     </blockquote>
-                    <p className="text-xs font-bold text-amber-800">Cuando estés lista, pasa al minijuego.</p>
+                    <p className="text-xs font-bold text-amber-800">
+                      Cuando estés lista, elige una actividad para practicar.
+                    </p>
                   </div>
 
-                  <button
-                    onClick={handleIrAlMinijuego}
-                    disabled={minijuegos.length === 0}
-                    className="mt-6 w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base rounded-2xl shadow-md border-b-4 border-indigo-800 transition-active active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Ir al minijuego 🎮
-                  </button>
+                  <div className="mt-6 space-y-3">
+                    {minijuegos.length === 0 && (
+                      <p className="text-xs text-amber-700 font-bold text-center">
+                        Todavía no hay minijuegos para esta competencia.
+                      </p>
+                    )}
+                    {minijuegos.map((minijuego) => (
+                      <button
+                        key={minijuego.idminijuego}
+                        onClick={() => handleIrAlMinijuego(minijuego)}
+                        className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-md border-b-4 border-indigo-800 transition-active active:scale-95"
+                      >
+                        🎮 {minijuego.titulo}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </>

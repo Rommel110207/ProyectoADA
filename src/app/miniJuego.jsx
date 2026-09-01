@@ -99,7 +99,7 @@ export default function MiniJuego() {
   if (completado) {
     return (
       <div className="min-h-screen bg-slate-50 p-6 flex flex-col items-center font-sans">
-         <div className="text-center py-10 w-full max-w-2xl bg-white rounded-3xl p-8 shadow-sm">
+        <div className="text-center py-10 w-full max-w-2xl bg-white rounded-3xl p-8 shadow-sm">
             <span className="text-6xl mb-4 block">🎉</span>
             <h2 className="text-3xl font-black text-slate-800 mb-2">¡Excelente Trabajo!</h2>
             <p className="text-slate-500 mb-6">El resultado ha sido procesado.</p>
@@ -129,7 +129,7 @@ export default function MiniJuego() {
                 Volver a la Ruta de Aprendizaje
               </button>
             </div>
-         </div>
+        </div>
       </div>
     );
   }
@@ -138,15 +138,15 @@ export default function MiniJuego() {
   const tipomecanica = minijuegoBD?.tipomecanica || 'trivia';
   const ComponenteJuego = REGISTRO_JUEGOS[tipomecanica];
 
-  const juegosConectados = ['trivia', 'verdadero_falso'];
+  const juegosConectados = ['trivia', 'verdadero_falso','clasificar'];
   const estaConectado = juegosConectados.includes(tipomecanica);
 
   if (!ComponenteJuego) {
     return (
-       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-         <span className="text-6xl mb-4">⚠️</span>
-         <h2 className="text-2xl font-black text-slate-800 mb-2">Juego no encontrado</h2>
-       </div>
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+        <span className="text-6xl mb-4">⚠️</span>
+        <h2 className="text-2xl font-black text-slate-800 mb-2">Juego no encontrado</h2>
+      </div>
     );
   }
 
