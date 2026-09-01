@@ -35,14 +35,18 @@ export const responderReactivo = async (idReactivo, idOpcion) => {
 };
 
 // Registra el resultado global al finalizar el minijuego y devuelve si se obtuvo una insignia
-export const registrarResultadoMinijuego = async (idMinijuego, puntaje, completado = true) => {
+export const registrarResultadoMinijuego = async (idMinijuego, puntaje) => {
+  try {
     const { data, error } = await supabase.rpc('registrar_resultado_minijuego', {
-        p_idminijuego: idMinijuego,
-        p_puntaje_obtenido: puntaje,
-        p_completado: completado,
+      p_idminijuego: idMinijuego,
+      p_puntaje_obtenido: puntaje,
     });
 
     if (error) throw error;
-    // Retorna: [{ insignia_otorgada, nombre_insignia }]
-    return data[0];
+    // Retorna: [{ completado, insignia_otorgada, nombre_insignia }]
+    return data ? data[0] : null;
+  } catch (error) {
+    console.error('Error al registrar resultado del minijuego:', error);
+    throw error;
+  }
 };

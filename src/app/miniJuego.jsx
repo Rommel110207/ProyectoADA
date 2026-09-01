@@ -20,10 +20,12 @@ export default function MiniJuego() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   
-  // Para juegos no conectados
+  // Para juegos no conectados o conectados
   const [completado, setCompletado] = useState(false);
+  const [aprobado, setAprobado] = useState(null); // null = en curso, true/false = terminado
   const [puntosGuardados, setPuntosGuardados] = useState(0);
   const [insigniaObtenida, setInsigniaObtenida] = useState(null);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     if (!idMinijuego) {
@@ -34,20 +36,9 @@ export default function MiniJuego() {
 
     const cargarDatos = async () => {
       try {
-        // En un flujo ideal, esto se obtiene del location.state (que lo pasa ContenidoEducativo)
-        // Pero necesitamos tipomecanica para saber qué juego es.
-        // Como ContenidoEducativo ya lo sacó de la BD (obtenerMinijuegosPorCompetencia), 
-        // debería pasarlo, pero por si acaso, lo leemos de los reactivos o suponemos.
-        // Ojo: obtenerReactivosPorMinijuego nos da los reactivos.
-        
-        // Haremos trampa limpia: Si hay reactivos, asumimos tipo según el primer reactivo.
-        // tiporeactivo: OPCION_MULTIPLE -> trivia
-        // tiporeactivo: VERDADERO_FALSO -> verdadero_falso
-        
         const data = await obtenerReactivosPorMinijuego(idMinijuego);
         setReactivos(data);
         
-        // Determinar mecánica por el location o deduciéndola
         const mecanicaDelLocation = location.state?.tipomecanica;
         if (mecanicaDelLocation) {
           setMinijuegoBD({ tipomecanica: mecanicaDelLocation });
@@ -70,17 +61,19 @@ export default function MiniJuego() {
   }, [idMinijuego, location.state]);
 
   const handleFinalizarJuego = async (resultado) => {
-    // Si el componente hijo ya guardó (como haremos con Trivia y VerdaderoFalso) no hacemos nada extra aquí
-    // Pero si el componente nos pasa un resultado, podemos guardarlo (o lo hace el componente).
-    
-    // Por diseño, TriviaJuego y VerdaderoFalso se conectarán y llamarán a la RPC ellos mismos, o nos lo pasarán
-    // Para simplificar, haremos que el componente hijo llame a la función, y aquí solo navegamos a resultados
-    
-    // Guardamos en local para la pantalla de completado (temporal o real)
     setPuntosGuardados(resultado.puntos || 0);
     setInsigniaObtenida(resultado.insignia);
+    setAprobado(resultado.completado); // true = 80% o mas, false = fracaso
     setCompletado(true);
-    localStorage.setItem('ada_avance', `Actividad de ${gradoActual} completada`);
+    if (resultado.completado) {
+      localStorage.setItem('ada_avance', `Actividad de ${gradoActual} completada`);
+    }
+  };
+
+  const handleReintentar = () => {
+    setCompletado(false);
+    setAprobado(null);
+    setIntento((prev) => prev + 1); // Fuerza el reinicio del componente hijo
   };
 
   if (cargando) {
@@ -99,37 +92,60 @@ export default function MiniJuego() {
   if (completado) {
     return (
       <div className="min-h-screen bg-slate-50 p-6 flex flex-col items-center font-sans">
-        <div className="text-center py-10 w-full max-w-2xl bg-white rounded-3xl p-8 shadow-sm">
-            <span className="text-6xl mb-4 block">🎉</span>
-            <h2 className="text-3xl font-black text-slate-800 mb-2">¡Excelente Trabajo!</h2>
-            <p className="text-slate-500 mb-6">El resultado ha sido procesado.</p>
-            
-            <div className="inline-flex gap-6 bg-slate-50 p-6 rounded-2xl border border-slate-200/60 mb-8">
-              <div>
-                <span className="text-xs font-bold text-slate-400 uppercase">Puntos obtenidos</span>
-                <p className="text-2xl font-black text-amber-600">+{puntosGuardados} pts</p>
-              </div>
+        {aprobado ? (
+          <div className="text-center py-10 w-full max-w-2xl bg-white rounded-3xl p-8 shadow-sm">
+              <span className="text-6xl mb-4 block">🎉</span>
+              <h2 className="text-3xl font-black text-slate-800 mb-2">¡Excelente Trabajo!</h2>
+              <p className="text-slate-500 mb-6">Actividad superada con éxito.</p>
               
-              {insigniaObtenida && (
-                <>
-                  <div className="border-r border-slate-200"></div>
-                  <div>
-                    <span className="text-xs font-bold text-slate-400 uppercase">Insignia ganada</span>
-                    <p className="text-2xl font-black text-purple-600">🥇 {insigniaObtenida.nombre || insigniaObtenida}</p>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div>
-              <button
-                onClick={() => navigate('/rutaAprendizaje')}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-all w-full shadow-md"
-              >
-                Volver a la Ruta de Aprendizaje
-              </button>
-            </div>
-        </div>
+              <div className="inline-flex gap-6 bg-slate-50 p-6 rounded-2xl border border-slate-200/60 mb-8">
+                <div>
+                  <span className="text-xs font-bold text-slate-400 uppercase">Puntos obtenidos</span>
+                  <p className="text-2xl font-black text-amber-600">+{puntosGuardados} pts</p>
+                </div>
+                
+                {insigniaObtenida && (
+                  <>
+                    <div className="border-r border-slate-200"></div>
+                    <div>
+                      <span className="text-xs font-bold text-slate-400 uppercase">Insignia ganada</span>
+                      <p className="text-2xl font-black text-purple-600">🥇 {insigniaObtenida.nombre || insigniaObtenida}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+  
+              <div>
+                <button
+                  onClick={() => navigate('/rutaAprendizaje')}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-all w-full shadow-md"
+                >
+                  Volver a la Ruta de Aprendizaje
+                </button>
+              </div>
+          </div>
+        ) : (
+          <div className="text-center py-10 w-full max-w-2xl bg-white rounded-3xl p-8 shadow-sm">
+            <span className="text-6xl mb-4 block">💪</span>
+            <h2 className="text-3xl font-black text-slate-800 mb-2">¡Casi lo logras!</h2>
+            <p className="text-slate-500 mb-6">
+              Necesitas al menos el 80% de aciertos para completar esta actividad.
+              Obtuviste {puntosGuardados} pts. ¡Inténtalo de nuevo!
+            </p>
+            <button
+              onClick={handleReintentar}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-all w-full shadow-md mb-4"
+            >
+              Reintentar 🔄
+            </button>
+            <button
+              onClick={() => navigate('/rutaAprendizaje')}
+              className="text-slate-500 font-bold px-6 py-3 transition-all hover:text-slate-700"
+            >
+              Volver a la ruta por ahora
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -181,6 +197,7 @@ export default function MiniJuego() {
         )}
         
         <ComponenteJuego 
+          key={intento}
           idMinijuego={idMinijuego}
           reactivosBD={reactivos} // Se los pasamos a los juegos conectados
           onFinalizar={handleFinalizarJuego} 
