@@ -50,46 +50,47 @@ export default function Navbar() {
         </Link>
       </div>
 
-      {/* Menú Central */}
-      <div className="hidden md:flex gap-8 text-sm font-bold text-slate-500">
+      {/* Menú Central - Aplicando fuente Display */}
+      <div className="hidden md:flex gap-8 text-sm font-display font-medium text-gray-500">
         <Link 
           to="/rutaAprendizaje" 
-          className={location.pathname === '/rutaAprendizaje' ? 'text-indigo-600' : 'hover:text-indigo-600 transition-colors'}
+          className={location.pathname === '/rutaAprendizaje' ? 'text-ada-purple font-bold' : 'hover:text-ada-purple transition-colors'}
         >
           Inicio
         </Link>
         <Link 
           to="/contenido-educativo" 
-          className={location.pathname === '/contenido-educativo' ? 'text-indigo-600' : 'hover:text-indigo-600 transition-colors'}
+          className={location.pathname === '/contenido-educativo' ? 'text-ada-purple font-bold' : 'hover:text-ada-purple transition-colors'}
         >
           Mi aprendizaje
         </Link>
         <Link 
           to="/perfil" 
-          className={location.pathname === '/perfil' ? 'text-indigo-600' : 'hover:text-indigo-600 transition-colors'}
+          className={location.pathname === '/perfil' ? 'text-ada-purple font-bold' : 'hover:text-ada-purple transition-colors'}
         >
           Mis logros
         </Link>
       </div>
 
-      {/* Perfil Dinámico */}
+      {/* Perfil Dinámico - Estilos ADA */}
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-black flex items-center justify-center text-sm border border-indigo-200">
+        {/* Avatar redondo con morado ADA */}
+        <div className="w-8 h-8 rounded-full bg-ada-purple/10 text-ada-purple font-display font-bold flex items-center justify-center text-sm border border-ada-purple/20">
           {inicial}
         </div>
         <div className="hidden sm:flex flex-col text-left">
-          <span className="text-sm font-bold text-slate-800 leading-tight">
+          <span className="text-sm font-display font-semibold text-ada-text-dark leading-tight">
             {usuario.nombre || 'Cargando...'}
           </span>
           {usuario.tipo && (
-            <span className="text-[9px] text-indigo-600 font-semibold uppercase">
+            <span className="text-[9px] text-ada-teal font-display font-bold uppercase tracking-wider">
               {usuario.tipo}
             </span>
           )}
         </div>
         <button 
           onClick={handleCerrarSesion}
-          className="text-xs text-slate-400 hover:text-rose-600 font-medium ml-2 transition-colors"
+          className="text-xs text-gray-400 hover:text-ada-error font-display font-medium ml-2 transition-colors"
         >
           Salir
         </button>
