@@ -57,3 +57,15 @@ export const obtenerMinijuegosPorCompetencia = async (idCompetencia) => {
     if (error) throw error;
     return data;
 };
+
+// Contenido Educativo de una competencia (para mostrar la teoría antes de jugar)
+export const obtenerContenidoPorCompetencia = async (idCompetencia) => {
+    const { data, error } = await supabase
+        .from('contenidoeducativo')
+        .select('idcontenido, titulo,tipocontenido,contenido, orden')
+        .eq('idcompetencia', idCompetencia)
+        .order('orden', { ascending: true });
+
+    if (error) throw error;
+    return data;
+};
