@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import MainLayout from '../components/layout/Mainlayout';
+import { useNavigate } from 'react-router-dom';
+import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { obtenerUsuariosPendientes, aprobarUsuario, rechazarUsuario } from '../features/admin/adminService';
 import { obtenerGrupos } from '../features/catalog/catalogoService';
+import { supabase } from '../lib/supabaseClient'; // Importado para el mini-perfil y cerrar sesión
 
 export default function PanelAdmin() {
+  const navigate = useNavigate();
+  
   const [pendientes, setPendientes] = useState([]);
   const [grupos, setGrupos] = useState([]);
   const [seleccionGrupo, setSeleccionGrupo] = useState({});
@@ -11,10 +15,19 @@ export default function PanelAdmin() {
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState(null);
   const [error, setError] = useState('');
+  
+  // Estado para el mini-perfil del Admin
+  const [adminCorreo, setAdminCorreo] = useState('');
 
   const cargarDatos = async () => {
     setCargando(true);
     setError('');
+
+    // Obtener sesión actual para el mini-perfil
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      setAdminCorreo(user.email || 'Admin');
+    }
 
     const [resultUsuarios, resultGrupos] = await Promise.allSettled([
       obtenerUsuariosPendientes(),
@@ -46,6 +59,11 @@ export default function PanelAdmin() {
     cargarDatos();
   }, []);
 
+  const handleCerrarSesion = async () => {
+    await supabase.auth.signOut();
+    navigate('/seleccionAcceso'); // Ajusta esta ruta si tu login se llama distinto
+  };
+
   const handleAprobar = async (usuario) => {
     setError('');
     setProcesando(usuario.idusuario);
@@ -69,58 +87,100 @@ export default function PanelAdmin() {
   };
 
   const handleRechazar = async (usuario) => {
-  if (!window.confirm(`¿Rechazar la solicitud de ${usuario.nombre}? Esta acción no se puede deshacer.`)) {
-    return;
-  }
-  setError('');
-  setProcesando(usuario.idusuario);
-  try {
-    await rechazarUsuario(usuario.idusuario);
-    setPendientes((prev) => prev.filter((u) => u.idusuario !== usuario.idusuario));
-  } catch (err) {
-    setError(err.message || 'No se pudo rechazar el usuario.');
-  } finally {
-    setProcesando(null);
-  }
-};
+    if (!window.confirm(`¿Rechazar la solicitud de ${usuario.nombre}? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+    setError('');
+    setProcesando(usuario.idusuario);
+    try {
+      await rechazarUsuario(usuario.idusuario);
+      setPendientes((prev) => prev.filter((u) => u.idusuario !== usuario.idusuario));
+    } catch (err) {
+      setError(err.message || 'No se pudo rechazar el usuario.');
+    } finally {
+      setProcesando(null);
+    }
+  };
 
   return (
-    <MainLayout>
-      <div className="w-full max-w-5xl mx-auto mt-6">
+    <div className="min-h-screen bg-ada-bg flex flex-col font-body">
+      
+      {/* Header independiente para el Admin con Perfil y Logout */}
+      <header className="bg-white border-b border-ada-bg-secondary px-8 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm">
+        <div className="flex items-center gap-4">
+          <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
+          <span className="bg-ada-night text-white text-xs font-display font-bold px-3 py-1 rounded-full uppercase tracking-wider hidden sm:inline-block">
+            SuperAdmin
+          </span>
+        </div>
 
-        <div className="bg-ada-purple rounded-3xl p-8 text-white mb-8 shadow-sm">
-          <h1 className="text-3xl font-extrabold mb-2">Panel de Administración</h1>
-          <p className="text-ada-purple-disabled">Aprueba las cuentas de estudiantes y docentes pendientes.</p>
+        <div className="flex items-center gap-6">
+          {/* Mini-perfilito */}
+          <div className="hidden md:flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-ada-purple-disabled text-ada-purple flex items-center justify-center font-bold font-display text-sm">
+              {adminCorreo ? adminCorreo.charAt(0).toUpperCase() : 'A'}
+            </div>
+            <span className="text-sm font-display font-bold text-ada-text">
+              {adminCorreo || 'Cargando...'}
+            </span>
+          </div>
+
+          <button
+            onClick={handleCerrarSesion}
+            className="bg-ada-bg-secondary hover:bg-ada-error-bg hover:text-ada-error text-ada-text text-xs font-display font-bold px-5 py-2.5 rounded-xl transition-colors"
+          >
+            Cerrar Sesión
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 w-full max-w-6xl mx-auto p-6 mt-4">
+        
+        {/* Banner principal */}
+        <div className="bg-ada-night rounded-3xl p-8 text-white mb-8 shadow-md relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-ada-purple rounded-full blur-[80px] opacity-30 -z-0"></div>
+          
+          <div className="relative z-10">
+            <h1 className="text-3xl font-display font-black mb-2">Panel de Administración</h1>
+            <p className="text-ada-bg-secondary font-medium">Aprueba o rechaza las cuentas de estudiantes y docentes pendientes.</p>
+          </div>
         </div>
 
         {error && (
-          <div className="mb-6 bg-ada-error-bg border border-ada-error/20 text-ada-error-text px-4 py-3 rounded-xl text-sm font-bold text-center">
-            {error}
+          <div className="mb-6 bg-ada-error-bg border border-ada-error/20 text-ada-error-text px-4 py-3 rounded-xl text-sm font-bold shadow-sm">
+            ⚠️ {error}
           </div>
         )}
 
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+        {/* Contenedor de la tabla */}
+        <div className="bg-white rounded-3xl shadow-sm border border-ada-bg-secondary overflow-hidden">
           {cargando ? (
-            <p className="p-6 text-ada-text-secondary text-center">Cargando solicitudes...</p>
+            <div className="p-12 flex flex-col items-center justify-center gap-3">
+              <div className="w-8 h-8 border-4 border-ada-purple border-t-transparent rounded-full animate-spin"></div>
+              <p className="text-ada-text-secondary font-display font-bold">Cargando solicitudes...</p>
+            </div>
           ) : pendientes.length === 0 ? (
-            <p className="p-6 text-ada-text-secondary text-center">No hay cuentas pendientes de aprobación.</p>
+            <div className="p-12 text-center">
+              <p className="text-ada-text-secondary font-display font-bold text-lg">No hay cuentas pendientes de aprobación.</p>
+              <p className="text-ada-text-secondary/70 text-sm mt-1">Todo está al día.</p>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-100 text-ada-text-secondary text-sm uppercase tracking-wider">
+                  <tr className="bg-ada-bg border-b border-ada-bg-secondary text-ada-text-secondary text-xs font-display uppercase tracking-widest">
                     <th className="p-6 font-bold">Nombre</th>
                     <th className="p-6 font-bold">Tipo</th>
                     <th className="p-6 font-bold">Datos requeridos</th>
-                    <th className="p-6 font-bold">Acción</th>
+                    <th className="p-6 font-bold text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-ada-bg-secondary">
                   {pendientes.map((usuario) => (
-                    <tr key={usuario.idusuario} className="hover:bg-slate-50 transition-colors">
-                      <td className="p-6 font-bold text-ada-text">{usuario.nombre}</td>
+                    <tr key={usuario.idusuario} className="hover:bg-ada-bg transition-colors">
+                      <td className="p-6 font-display font-bold text-ada-text">{usuario.nombre}</td>
                       <td className="p-6">
-                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-ada-purple-disabled text-ada-purple">
+                        <span className="px-3 py-1 rounded-full text-xs font-display font-bold bg-ada-purple-disabled text-ada-purple tracking-widest">
                           {usuario.tipousuario}
                         </span>
                       </td>
@@ -131,9 +191,9 @@ export default function PanelAdmin() {
                             onChange={(e) =>
                               setSeleccionGrupo((prev) => ({ ...prev, [usuario.idusuario]: e.target.value }))
                             }
-                            className="border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                            className="w-full md:w-64 border border-ada-bg-secondary rounded-xl px-4 py-2.5 text-sm font-medium text-ada-text bg-white focus:outline-none focus:border-ada-purple focus:ring-1 focus:ring-ada-purple transition-all"
                           >
-                            <option value="">Selecciona un grupo</option>
+                            <option value="">Selecciona un grupo...</option>
                             {grupos.map((grupo) => (
                               <option key={grupo.idgrupo} value={grupo.idgrupo}>
                                 {grupo.nombre}
@@ -148,25 +208,25 @@ export default function PanelAdmin() {
                               setSeleccionColegio((prev) => ({ ...prev, [usuario.idusuario]: e.target.value }))
                             }
                             placeholder="Colegio (opcional)"
-                            className="border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                            className="w-full md:w-64 border border-ada-bg-secondary rounded-xl px-4 py-2.5 text-sm font-medium text-ada-text bg-white focus:outline-none focus:border-ada-purple focus:ring-1 focus:ring-ada-purple transition-all"
                           />
                         )}
                       </td>
                       <td className="p-6">
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleAprobar(usuario)}
-                            disabled={procesando === usuario.idusuario}
-                            className="px-4 py-2 bg-ada-purple hover:bg-ada-purple-hover text-white font-bold text-xs rounded-xl shadow border-b-2 border-ada-purple-pressed transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {procesando === usuario.idusuario ? 'Procesando...' : 'Aprobar'}
-                          </button>
+                        <div className="flex justify-end gap-3">
                           <button
                             onClick={() => handleRechazar(usuario)}
                             disabled={procesando === usuario.idusuario}
-                            className="px-4 py-2 bg-white hover:bg-ada-error-bg text-ada-error border border-ada-error/40 font-bold text-xs rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="px-5 py-2.5 bg-white hover:bg-ada-error-bg text-ada-error font-display font-bold text-xs rounded-xl border border-ada-error/30 transition-all focus:ring-2 focus:ring-ada-error/50 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             Rechazar
+                          </button>
+                          <button
+                            onClick={() => handleAprobar(usuario)}
+                            disabled={procesando === usuario.idusuario}
+                            className="px-5 py-2.5 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-xs rounded-xl shadow-sm transition-all focus:ring-2 focus:ring-ada-purple-light disabled:opacity-50 disabled:cursor-not-allowed min-w-[100px]"
+                          >
+                            {procesando === usuario.idusuario ? '...' : 'Aprobar'}
                           </button>
                         </div>
                       </td>
@@ -178,7 +238,7 @@ export default function PanelAdmin() {
           )}
         </div>
 
-      </div>
-    </MainLayout>
+      </main>
+    </div>
   );
 }

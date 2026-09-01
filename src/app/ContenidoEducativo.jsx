@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import logoHorizontal from '../assets/logo-ada-horizontal.svg';
+// Importamos a ADA en SVG para que acompañe la lectura
+import adiGuia from '../assets/adi_saludando.svg'; 
 import {
   obtenerCompetenciasPorUnidad,
   obtenerContenidoPorCompetencia,
@@ -64,56 +67,98 @@ export default function ContenidoEducativo() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 flex flex-col">
-      <header className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm">
-        <h1 className="text-xl font-black text-indigo-700 tracking-tight">ADA</h1>
-        <button onClick={() => navigate('/ruta')} className="text-sm font-bold text-slate-600 hover:text-indigo-600">
+    <div className="min-h-screen bg-ada-bg font-body text-ada-text flex flex-col">
+      <header className="bg-white border-b border-ada-bg-secondary px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-50">
+        <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
+        <button 
+          onClick={() => navigate(-1)} // También puede ser navigate('/rutaAprendizaje')
+          className="text-sm font-display font-bold text-ada-text-secondary hover:text-ada-purple transition-colors"
+        >
           ← Volver a la ruta
         </button>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto p-6 flex flex-col justify-between">
+      <main className="flex-1 max-w-6xl w-full mx-auto p-6 flex flex-col justify-between">
         <div>
-          {cargando && <p className="text-slate-500 font-medium">Cargando contenido...</p>}
-          {error && <p className="text-rose-600 font-bold">{error}</p>}
+          {cargando && (
+            <div className="flex items-center gap-3">
+              <div className="w-6 h-6 border-4 border-ada-purple border-t-transparent rounded-full animate-spin"></div>
+              <p className="text-ada-text-secondary font-display font-medium">Cargando contenido...</p>
+            </div>
+          )}
+          
+          {error && (
+            <div className="bg-ada-error-bg text-ada-error-text px-6 py-4 rounded-xl font-bold border border-ada-error/20 inline-block mb-4">
+              {error}
+            </div>
+          )}
 
           {!cargando && !error && competenciaSeleccionada && (
             <>
-              <span className="text-xs font-black text-indigo-600 uppercase tracking-wide">
-                {tituloUnidad}
-              </span>
-              <h2 className="text-3xl font-black text-slate-900 mt-1 mb-6">
-                {competenciaSeleccionada.descripcion}
-              </h2>
+              <div className="mb-8">
+                <span className="text-xs font-display font-bold text-ada-purple uppercase tracking-widest bg-ada-purple-disabled px-3 py-1 rounded-full">
+                  {tituloUnidad}
+                </span>
+                <h2 className="text-3xl font-display font-bold text-ada-text mt-4 leading-tight">
+                  {competenciaSeleccionada.descripcion}
+                </h2>
+              </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Contenido Principal */}
-                <div className="lg:col-span-2 bg-white rounded-3xl p-6 border-2 border-indigo-100 shadow-md">
-                  <div className="bg-gradient-to-br from-indigo-100 to-purple-100 rounded-2xl h-56 flex flex-col items-center justify-center border border-indigo-200 mb-6">
-                    <span className="text-6xl">🦔👧🏻</span>
-                    <p className="text-xs font-bold text-indigo-700 mt-2">
-                      {contenidos.length > 0 ? contenidos[0].titulo : 'Ilustración del tema'}
-                    </p>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Contenido Principal (Lectura) */}
+                <div className="lg:col-span-2 bg-white rounded-3xl p-8 border border-ada-bg-secondary shadow-sm">
+                  
+                  {/* Espacio para la ilustración del tema */}
+                  <div className="bg-ada-bg-secondary rounded-2xl h-64 flex flex-col items-center justify-center border border-ada-bg-secondary mb-8 overflow-hidden relative">
+                     <span className="text-ada-text-secondary/50 font-display font-bold">
+                       [Espacio para ilustración de la lección]
+                     </span>
                   </div>
-                  <p className="text-lg font-bold text-slate-800 leading-relaxed whitespace-pre-line">
+
+                  <h3 className="text-xl font-display font-bold text-ada-text mb-4">
+                    {contenidos.length > 0 ? contenidos[0].titulo : 'Introducción'}
+                  </h3>
+                  <p className="text-base text-ada-text leading-relaxed whitespace-pre-line">
                     {contenidos.length > 0
                       ? contenidos[0].contenido
                       : 'El contenido para esta competencia aún no está disponible.'}
                   </p>
                 </div>
 
-                {/* Adi Te Acompaña */}
-                <div className="bg-amber-50 rounded-3xl p-6 border-2 border-amber-200 shadow-md flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-amber-400 flex items-center justify-center text-xl shadow">
-                        🦔
+                {/* Adi Te Acompaña (Sidebar de ayuda) */}
+                <div className="bg-ada-info-bg rounded-3xl p-6 border border-ada-info/20 shadow-sm flex flex-col justify-between relative overflow-hidden h-fit">
+                  
+                  {/* Decoración de fondo */}
+                  <div className="absolute -top-10 -right-10 w-32 h-32 bg-ada-info opacity-10 rounded-full blur-2xl"></div>
+
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-4 mb-6">
+                      <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-sm border border-ada-info/10 p-1">
+                        <img src={adiGuia} alt="Adi" className="w-full h-full object-contain" />
                       </div>
-                      <h3 className="text-lg font-black text-amber-950">Adi te acompaña</h3>
+                      <h3 className="text-lg font-display font-bold text-ada-info-text leading-tight">
+                        Adi te acompaña
+                      </h3>
                     </div>
-                    <blockquote className="italic text-amber-900 font-medium text-sm mb-4 bg-white/80 p-4 rounded-2xl border border-amber-200">
+                    
+                    <blockquote className="text-ada-info-text font-medium text-sm mb-6 bg-white/60 p-5 rounded-2xl border border-white">
                       «Lee la situación y piensa: ¿qué harías tú?»
                     </blockquote>
+ feature/design-ada
+                    
+                    <p className="text-xs font-bold text-ada-info-text/80 mb-6 uppercase tracking-wider">
+                      Cuando estés lista, pasa al minijuego.
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={handleIrAlMinijuego}
+                    disabled={minijuegos.length === 0}
+                    className="relative z-10 w-full py-4 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-sm rounded-xl shadow-md focus:ring-2 focus:ring-ada-purple-light transition-all disabled:bg-ada-purple-disabled disabled:text-ada-text-secondary disabled:shadow-none"
+                  >
+                    Ir al minijuego 🎮
+                  </button>
+
                     <p className="text-xs font-bold text-amber-800">
                       Cuando estés lista, elige una actividad para practicar.
                     </p>
@@ -135,19 +180,24 @@ export default function ContenidoEducativo() {
                       </button>
                     ))}
                   </div>
+ feature/interfaz-principal
                 </div>
               </div>
             </>
           )}
 
           {!cargando && !error && competencias.length === 0 && (
-            <p className="text-slate-500 font-medium">Esta unidad aún no tiene competencias registradas.</p>
+            <div className="bg-ada-bg-secondary p-6 rounded-2xl text-center">
+              <p className="text-ada-text-secondary font-display font-medium">Esta unidad aún no tiene competencias registradas.</p>
+            </div>
           )}
         </div>
 
         {!cargando && !error && competenciaSeleccionada && (
-          <div className="mt-8 text-xs font-bold text-slate-400">
-            Competencia {competenciaSeleccionada.orden}
+          <div className="mt-12 pt-6 border-t border-ada-bg-secondary flex justify-center">
+            <div className="text-xs font-display font-bold text-ada-text-secondary tracking-widest uppercase">
+              Competencia {competenciaSeleccionada.orden}
+            </div>
           </div>
         )}
       </main>
