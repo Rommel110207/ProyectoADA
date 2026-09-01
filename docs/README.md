@@ -1,28 +1,109 @@
-# # ProyectoADA
+# ProyectoADA
 
 ## 📌 Índice
 
-1. [Visión General del Proyecto](https://www.google.com/search?q=%23-visi%C3%B3n-general-del-proyecto)
-2. [Planteamiento del Problema Central](https://www.google.com/search?q=%23-planteamiento-del-problema-central)
-3. [Propuesta de Valor](https://www.google.com/search?q=%23-propuesta-de-valor)
-4. [Perfiles de Usuario (Buyer Personas)](https://www.google.com/search?q=%23-perfiles-de-usuario-buyer-personas)
-5. [Posicionamiento Estratégico y Matriz Competitiva](https://www.google.com/search?q=%23-posicionamiento-estrat%C3%A9gico-y-matriz-competitiva)
-6. [Alcance del MVP (Producto Mínimo Viable)](https://www.google.com/search?q=%23-alcance-del-mvp-producto-m%C3%ADnimo-viable)
-7. [Objetivos SMART del Proyecto](https://www.google.com/search?q=%23-objetivos-smart-del-proyecto)
-8. [Ejes Estratégicos de Desarrollo](https://www.google.com/search?q=%23-ejes-estrat%C3%A9gicos-de-desarrollo)
-9. [Tecnologías y Arquitectura](https://www.google.com/search?q=%23-tecnolog%C3%ADas-y-arquitectura)
-10. [Guía de Instalación y Ejecución Local](https://www.google.com/search?q=%23-gu%C3%ADa-de-instalaci%C3%B3n-y-ejecuci%C3%B3n-local)
-11. [Equipo E'404](https://www.google.com/search?q=%23-equipo-e404)
+1. [Descripción General (Visión General)](#-descripción-general-visión-general)
+2. [Tecnologías Utilizadas](#-tecnologías-utilizadas)
+3. [Instrucciones Básicas (Requisitos del entorno)](#-instrucciones-básicas-requisitos-del-entorno)
+4. [Ejecutar Programa (Guía de Instalación y Ejecución Local)](#-ejecutar-programa-guía-de-instalación-y-ejecución-local)
+5. [Planteamiento del Problema Central](#-planteamiento-del-problema-central)
+6. [Propuesta de Valor](#-propuesta-de-valor)
+7. [Perfiles de Usuario (Buyer Personas)](#-perfiles-de-usuario-buyer-personas)
+8. [Posicionamiento Estratégico y Matriz Competitiva](#-posicionamiento-estratégico-y-matriz-competitiva)
+9. [Alcance del MVP (Producto Mínimo Viable)](#-alcance-del-mvp-producto-mínimo-viable)
+10. [Objetivos SMART del Proyecto](#-objetivos-smart-del-proyecto)
+11. [Ejes Estratégicos de Desarrollo](#-ejes-estratégicos-de-desarrollo)
+12. [Equipo E'404](#-equipo-e404)
 
 ---
 
-## 🌟 Visión General del Proyecto
+## 🌟 Descripción General (Visión General)
 
 **ADA (Aplicación Didáctica de Aprendizaje)** es una solución tecnológica educativa web gamificada concebida en el marco del **Hackathon Nicaragua 2026** por el equipo **E'404** (Categoría Aficionado).
 
 Su nombre rinde homenaje a **Ada Lovelace** (1815–1852), matemática, escritora y reconocida como la **primera programadora de la historia**. El proyecto conecta su legado de innovación y empoderamiento femenino en la tecnología con la transformación de los contenidos de la recién incorporada asignatura **"Derechos y Dignidad de la Mujer"** en experiencias didácticas interactivas.
 
 ADA sustituye la lectura pasiva y memorística por **minijuegos, retos conceptuales y un sistema de progresión**, facilitando tanto el aprendizaje autónomo de estudiantes de primaria y secundaria (4.º a 11.º grado) como el trabajo pedagógico docente en las aulas de Nicaragua.
+
+---
+
+## 💻 Tecnologías Utilizadas
+
+| Área | Tecnología |
+|---|---|
+| Lenguaje | JavaScript |
+| Entorno | Node.js 24 LTS |
+| Frontend | React |
+| Build | Vite |
+| Estilos | Tailwind CSS v3 LTS |
+| Rutas | React Router con HashRouter |
+| Backend / Base de datos / Auth | Supabase |
+| Hosting | Hostinger |
+| Control de versiones | Git + GitHub |
+| Diseño | Figma |
+| Gestión | Trello |
+
+### Tecnologías diferidas
+
+Estas herramientas no se instalan al inicio del proyecto:
+
+- `dnd-kit`: se evaluará para el minijuego de arrastrar y soltar.
+- `Lottie`: se evaluará para la mascota animada.
+- `Phaser`: fuera del MVP salvo que se requiera un juego tipo plataforma.
+- `Rive`: fuera del MVP.
+- `Framer Motion`: fuera del MVP.
+
+---
+
+## ⚙️ Instrucciones Básicas (Requisitos del entorno)
+
+Antes de trabajar en el proyecto, cada desarrollador debe tener instalado:
+
+```bash
+node -v
+npm -v
+git --version
+```
+
+Sirven para confirmar que Node.js, npm y git estén instalados.
+
+---
+
+## ⚡ Ejecutar Programa (Guía de Instalación y Ejecución Local)
+
+Sigue estos pasos para clonar e iniciar el entorno de desarrollo localmente:
+
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/Rommel110207/ProyectoADA.git
+
+# 2. Navegar a la carpeta del proyecto
+cd ProyectoADA
+
+# 3. Instalación de dependencias (si aplica)
+npm install
+
+# 4. Instala React Router
+npm install react-router-dom 
+
+# 5. Instala Tailwind CSS v3 y herramientas necesarias para procesar estilos.
+npm install -D tailwindcss@3 postcss autoprefixer
+
+# 6. Crea los archivos de configuración de Tailwind y PostCSS.
+npx tailwindcss init -p
+
+# 7. Agrega soporte para generar builds compatibles con navegadores antiguos.
+npm install -D @vitejs/plugin-legacy terser
+
+# 8. Iniciar el servidor de desarrollo local
+npm run dev
+
+# 9. Genera la versión de producción en la carpeta dist/.
+npm run build
+
+# 10. Permite probar localmente la versión generada en dist/.
+npm run preview
+```
 
 ---
 
@@ -33,20 +114,17 @@ ADA sustituye la lectura pasiva y memorística por **minijuegos, retos conceptua
 ### 🌳 Árbol de Problemas
 
 * **Causas Raíz:**
-* Asignatura de incorporación reciente en el currículo nacional.
-* Recursos digitales interactivos y especializados limitados.
-* Predominio de metodologías tradicionales de enseñanza (lecturas impresas, fotocopias).
-* Escasa gamificación aplicada a temas de equidad y derechos.
-* Necesidad de un refuerzo continuo y autónomo fuera del aula.
-
+  * Asignatura de incorporación reciente en el currículo nacional.
+  * Recursos digitales interactivos y especializados limitados.
+  * Predominio de metodologías tradicionales de enseñanza (lecturas impresas, fotocopias).
+  * Escasa gamificación aplicada a temas de equidad y derechos.
+  * Necesidad de un refuerzo continuo y autónomo fuera del aula.
 
 * **Efectos / Consecuencias:**
-* Menor motivación y compromiso estudiantil ante textos teóricos extensos.
-* Aprendizaje abstracto y memorístico limitado.
-* Poca disponibilidad de herramientas digitales ágiles para el cuerpo docente.
-* Dificultad para medir e interiorizar valores cívicos y sociales de equidad y prevención de violencia.
-
-
+  * Menor motivación y compromiso estudiantil ante textos teóricos extensos.
+  * Aprendizaje abstracto y memorístico limitado.
+  * Poca disponibilidad de herramientas digitales ágiles para el cuerpo docente.
+  * Dificultad para medir e interiorizar valores cívicos y sociales de equidad y prevención de violencia.
 
 ---
 
@@ -130,7 +208,6 @@ ADA ocupa un espacio de innovación único al combinar **inmersión lúdica, ali
 
 * 🎯 **Objetivo SMART 1 (Desarrollo):** Desarrollar el **Producto Mínimo Viable (MVP)** de la plataforma ADA, con arquitectura web accesible sin instalación y alineación curricular a la asignatura **'Derechos y Dignidad de la Mujer'**, para cumplir con el primer entregable clasificatorio del Hackathon Nicaragua 2026 en la primera semana de septiembre.
 
-
 * 🧪 **Objetivo SMART 2 (Validación UX):** Evaluar la **usabilidad del MVP** mediante pruebas moderadas con tres usuarios representativos (un docente y dos estudiantes), **asegurando una tasa de completitud del 80 % en tareas críticas**, con el fin de sistematizar la retroalimentación y ejecutar mejoras iterativas antes del 8 de octubre de 2026.
 
 * 🏆 **Objetivo SMART 3 (Presentación):** Consolidar la **viabilidad técnica, estratégica y de diseño del MVP de ADA**, mediante la entrega integral del expediente del proyecto, **demostrando el cumplimiento de la totalidad de los requisitos** de las bases del Hackathon Nicaragua 2026 para la defensa final ante el jurado los días 8 y 9 de octubre de 2026.
@@ -142,86 +219,6 @@ ADA ocupa un espacio de innovación único al combinar **inmersión lúdica, ali
 1. 🎨 **Eje de Usabilidad y UX/UI:** Diseñar una interfaz visualmente limpia, intuitiva y centrada en el usuario, que permita a los estudiantes navegar de forma autónoma y facilite a los docentes la integración de la plataforma como recurso de apoyo en el proceso de enseñanza.
 2. 💻 **Eje de Ingeniería de Software (Desarrollo Web / Scrum):** Construir y desplegar un MVP web funcional, interactivo y de acceso inmediato, integrando mecánicas de gamificación mediante minijuegos, sin requerir instalación de software.
 3. 📖 **Eje de Impacto Didáctico (Pedagogía):** Implementar y validar contenidos interactivos, actividades gamificadas y minijuegos que fortalezcan el aprendizaje de los Derechos y la Dignidad de la Mujer, promoviendo un aprendizaje activo, significativo y alineado con el currículo educativo.
-
----
-
-## 💻 Tecnologías y Arquitectura
-
-| Área | Tecnología |
-|---|---|
-| Lenguaje | JavaScript |
-| Entorno | Node.js 24 LTS |
-| Frontend | React |
-| Build | Vite |
-| Estilos | Tailwind CSS v3 LTS |
-| Rutas | React Router con HashRouter |
-| Backend / Base de datos / Auth | Supabase |
-| Hosting | Hostinger |
-| Control de versiones | Git + GitHub |
-| Diseño | Figma |
-| Gestión | Trello |
-
-
-## Tecnologías diferidas
-
-Estas herramientas no se instalan al inicio del proyecto:
-
-- `dnd-kit`: se evaluará para el minijuego de arrastrar y soltar.
-- `Lottie`: se evaluará para la mascota animada.
-- `Phaser`: fuera del MVP salvo que se requiera un juego tipo plataforma.
-- `Rive`: fuera del MVP.
-- `Framer Motion`: fuera del MVP.
-
-## Requisitos del entorno
-
-Antes de trabajar en el proyecto, cada desarrollador debe tener instalado:
-
-```bash
-node -v
-npm -v
-git --version
-
-```
-
-
-Sirven para confirmar que Node.js, npm y git estén instalados.
-
-## ⚡ Guía de Instalación y Ejecución Local
-
-Sigue estos pasos para clonar e iniciar el entorno de desarrollo localmente:
-
-```bash
-# 1. Clonar el repositorio
-git clone https://github.com/Rommel110207/ProyectoADA.git
-
-# 2. Navegar a la carpeta del proyecto
-cd ProyectoADA
-
-# 3. Instalación de dependencias (si aplica)
-npm install
-
-# 4. Instala React Router
-npm install react-router-dom 
-
-# 5. Instala Tailwind CSS v3 y herramientas necesarias para procesar estilos.
-npm install -D tailwindcss@3 postcss autoprefixer
-
-# 6. Crea los archivos de configuración de Tailwind y PostCSS.
-npx tailwindcss init -p
-
-# 6. Agrega soporte para generar builds compatibles con navegadores antiguos.
-npm install -D @vitejs/plugin-legacy terser
-
-# 7. Iniciar el servidor de desarrollo local
-npm run dev
-
-# 8. Genera la versión de producción en la carpeta dist/.
-npm run build
-
-# 9. Permite probar localmente la versión generada en dist/.
-npm run preview
-
-```
 
 ---
 
