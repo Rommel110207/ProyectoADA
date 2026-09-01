@@ -2,12 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { supabase } from '../lib/supabaseClient';
+import { obtenerProgresoEstudiante, obtenerInsigniasEstudiante } from '../features/progress/progressService';
 
 export default function PerfilProgreso() {
   const navigate = useNavigate();
   const [cargando, setCargando] = useState(true);
   const [perfilBD, setPerfilBD] = useState(null);
   const [usuarioAuth, setUsuarioAuth] = useState(null);
+  const [progreso, setProgreso] = useState([]);
+  const [insignias, setInsignias] = useState([]);
 
   useEffect(() => {
     async function CargarPerfilCompleto() {
@@ -22,6 +25,14 @@ export default function PerfilProgreso() {
             .single();
 
           if (data) setPerfilBD(data);
+
+          const [progresoData, insigniasData] = await Promise.allSettled([
+            obtenerProgresoEstudiante(),
+            obtenerInsigniasEstudiante(),
+          ]);
+
+          if (progresoData.status === 'fulfilled') setProgreso(progresoData.value);
+          if (insigniasData.status === 'fulfilled') setInsignias(insigniasData.value);
         }
       } catch (err) {
         console.error("Error al consultar perfil:", err);
@@ -48,10 +59,13 @@ export default function PerfilProgreso() {
     || usuarioAuth?.user_metadata?.region
     || 'Jinotega';
 
-  // Estadísticas que leen la actividad recién realizada
-  const puntosMostrados = perfilBD?.puntos || Number(localStorage.getItem('ada_puntos')) || 100;
-  const insigniasMostradas = perfilBD?.insignias || Number(localStorage.getItem('ada_insignias')) || 1;
-  const avanceMostrado = perfilBD?.avance || localStorage.getItem('ada_avance') || 'Unidad 1 en curso';
+  // Estadísticas reales: suma de progresoestudiante y conteo de insigniaobtenida
+  const puntosMostrados = progreso.reduce((total, p) => total + (p.mejorpuntaje || 0), 0);
+  const insigniasMostradas = insignias.length;
+  const actividadesCompletadas = progreso.filter((p) => p.fechacompletado).length;
+  const avanceMostrado = actividadesCompletadas > 0
+    ? `${actividadesCompletadas} actividad${actividadesCompletadas === 1 ? '' : 'es'} completada${actividadesCompletadas === 1 ? '' : 's'}`
+    : 'Aún sin actividades completadas';
 
   const inicial = nombreMostrado.charAt(0).toUpperCase();
 
@@ -114,6 +128,22 @@ export default function PerfilProgreso() {
             <p className="text-base font-bold text-emerald-900 mt-2">{avanceMostrado}</p>
           </div>
         </div>
+
+        {insignias.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-sm font-black text-slate-500 uppercase tracking-wider mb-3">Mis insignias</h2>
+            <div className="flex flex-wrap gap-3">
+              {insignias.map((i) => (
+                <span
+                  key={i.idinsignia}
+                  className="bg-purple-50 border border-purple-200 text-purple-800 text-sm font-bold px-4 py-2 rounded-full"
+                >
+                  🥇 {i.insignia?.nombre || 'Insignia'}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Continua Aprendiendo */}
         <div className="bg-indigo-900 text-white rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
