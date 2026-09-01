@@ -123,7 +123,7 @@ export default function PerfilProgreso() {
             <p className="text-indigo-200 text-sm">Completa más lecciones para aumentar tu nivel.</p>
           </div>
           <button 
-            onClick={() => navigate('/miniJuego')}
+            onClick={() => navigate('/rutaAprendizaje')}
             className="bg-amber-400 hover:bg-amber-300 text-indigo-950 font-black px-6 py-3 rounded-xl transition-all w-full md:w-auto whitespace-nowrap"
           >
             Continuar actividad
