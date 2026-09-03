@@ -13,7 +13,7 @@ export default function RutaAprendizaje() {
 
   // Fallback: si no hay estado de navegación, busca en localStorage (recarga directa de la página)
   const idGrado = location.state?.idGrado || localStorage.getItem('ada_idgrado');
-  const [grado, setGrado] = useState(() => {
+  const [grado] = useState(() => {
     return location.state?.nombreGrado || localStorage.getItem('ada_grado') || '4.º Grado';
   });
 
