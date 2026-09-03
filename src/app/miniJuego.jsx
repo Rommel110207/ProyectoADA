@@ -47,8 +47,9 @@ export default function MiniJuego() {
            if (tipo === 'OPCION_MULTIPLE') setMinijuegoBD({ tipomecanica: 'trivia' });
            else if (tipo === 'VERDADERO_FALSO') setMinijuegoBD({ tipomecanica: 'verdadero_falso' });
            else if (tipo === 'ORDENAR') setMinijuegoBD({ tipomecanica: 'ordenar' });
+           else if (tipo === 'EMPAREJAR') setMinijuegoBD({ tipomecanica: 'emparejar' });
            // Nota: 'CLASIFICAR' no existe como TipoReactivo (la restricción de la BD solo
-           // permite OPCION_MULTIPLE, VERDADERO_FALSO, ARRASTRAR_SOLTAR, ORDENAR). El
+           // permite OPCION_MULTIPLE, VERDADERO_FALSO, ARRASTRAR_SOLTAR, ORDENAR, EMPAREJAR). El
            // minijuego "Clasificar" usa reactivos VERDADERO_FALSO por dentro; lo que lo
            // distingue es Minijuego.TipoMecanica, no este campo.
            else setMinijuegoBD({ tipomecanica: 'trivia' }); // default fallback
@@ -159,7 +160,7 @@ export default function MiniJuego() {
   const tipomecanica = minijuegoBD?.tipomecanica || 'trivia';
   const ComponenteJuego = REGISTRO_JUEGOS[tipomecanica];
 
-  const juegosConectados = ['trivia', 'verdadero_falso', 'clasificar', 'ordenar'];
+  const juegosConectados = ['trivia', 'verdadero_falso', 'clasificar', 'ordenar', 'emparejar'];
   const estaConectado = juegosConectados.includes(tipomecanica);
 
   if (!ComponenteJuego) {
