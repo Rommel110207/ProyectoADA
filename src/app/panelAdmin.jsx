@@ -1,13 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
-import { obtenerUsuariosPendientes, aprobarUsuario, rechazarUsuario } from '../features/admin/adminService';
-import { obtenerGrupos } from '../features/catalog/catalogoService';
+import {
+  obtenerUsuariosPendientes,
+  aprobarUsuario,
+  rechazarUsuario,
+  obtenerDocentesAprobados,
+  obtenerGruposConDocente,
+  crearGrupo,
+} from '../features/admin/adminService';
+import { obtenerGrupos, obtenerGrados } from '../features/catalog/catalogoService';
 import { supabase } from '../lib/supabaseClient'; // Importado para el mini-perfil y cerrar sesión
 
 export default function PanelAdmin() {
   const navigate = useNavigate();
-  
+
   const [pendientes, setPendientes] = useState([]);
   const [grupos, setGrupos] = useState([]);
   const [seleccionGrupo, setSeleccionGrupo] = useState({});
@@ -15,7 +22,15 @@ export default function PanelAdmin() {
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState(null);
   const [error, setError] = useState('');
-  
+
+  // Estado para "Grupos y Docentes"
+  const [grados, setGrados] = useState([]);
+  const [docentes, setDocentes] = useState([]);
+  const [gruposConDocente, setGruposConDocente] = useState([]);
+  const [formGrupo, setFormGrupo] = useState({ idGrado: '', nombre: '', idDocente: '' });
+  const [creandoGrupo, setCreandoGrupo] = useState(false);
+  const [errorGrupo, setErrorGrupo] = useState('');
+
   // Estado para el mini-perfil del Admin
   const [adminCorreo, setAdminCorreo] = useState('');
 
@@ -29,9 +44,12 @@ export default function PanelAdmin() {
       setAdminCorreo(user.email || 'Admin');
     }
 
-    const [resultUsuarios, resultGrupos] = await Promise.allSettled([
+    const [resultUsuarios, resultGrupos, resultGrados, resultDocentes, resultGruposDocente] = await Promise.allSettled([
       obtenerUsuariosPendientes(),
       obtenerGrupos(),
+      obtenerGrados(),
+      obtenerDocentesAprobados(),
+      obtenerGruposConDocente(),
     ]);
 
     const errores = [];
@@ -48,12 +66,59 @@ export default function PanelAdmin() {
       errores.push(`Grupos: ${resultGrupos.reason.message}`);
     }
 
+    if (resultGrados.status === 'fulfilled') {
+      setGrados(resultGrados.value);
+    } else {
+      errores.push(`Grados: ${resultGrados.reason.message}`);
+    }
+
+    if (resultDocentes.status === 'fulfilled') {
+      setDocentes(resultDocentes.value);
+    } else {
+      errores.push(`Docentes: ${resultDocentes.reason.message}`);
+    }
+
+    if (resultGruposDocente.status === 'fulfilled') {
+      setGruposConDocente(resultGruposDocente.value);
+    } else {
+      errores.push(`Grupos/Docentes: ${resultGruposDocente.reason.message}`);
+    }
+
     if (errores.length > 0) {
       setError(errores.join(' · '));
     }
 
     setCargando(false);
   };
+
+  const handleCrearGrupo = async (e) => {
+    e.preventDefault();
+    setErrorGrupo('');
+
+    if (!formGrupo.idGrado || !formGrupo.nombre.trim() || !formGrupo.idDocente) {
+      setErrorGrupo('Completa grado, nombre del grupo y docente.');
+      return;
+    }
+
+    setCreandoGrupo(true);
+    try {
+      const nuevoGrupo = await crearGrupo({
+        nombre: formGrupo.nombre.trim(),
+        idGrado: Number(formGrupo.idGrado),
+        idDocente: Number(formGrupo.idDocente),
+      });
+      setGruposConDocente((prev) => [...prev, nuevoGrupo]);
+      setGrupos((prev) => [...prev, { idgrupo: nuevoGrupo.idgrupo, nombre: nuevoGrupo.nombre }]);
+      setFormGrupo({ idGrado: '', nombre: '', idDocente: '' });
+    } catch (err) {
+      setErrorGrupo(err.message || 'No se pudo crear el grupo.');
+    } finally {
+      setCreandoGrupo(false);
+    }
+  };
+
+  const nombreDocente = (idDocente) => docentes.find((d) => d.iddocente === idDocente)?.nombre || 'Sin asignar';
+  const nombreGrado = (idGrado) => grados.find((g) => g.idgrado === idGrado)?.nombregrado || `Grado ${idGrado}`;
 
   useEffect(() => {
     cargarDatos();
@@ -236,6 +301,101 @@ export default function PanelAdmin() {
               </table>
             </div>
           )}
+        </div>
+
+        {/* Grupos y Docentes: crear/asignar un grupo (grado + nombre) a un docente ya aprobado */}
+        <div className="mt-8 bg-white rounded-3xl shadow-sm border border-ada-bg-secondary p-8">
+          <h2 className="text-xl font-display font-black text-ada-text mb-1">Grupos y Docentes</h2>
+          <p className="text-sm text-ada-text-secondary font-medium mb-6">
+            Un docente aprobado no ve estudiantes hasta que tenga un grupo asignado. Créalo aquí.
+          </p>
+
+          {errorGrupo && (
+            <div className="mb-4 bg-ada-error-bg border border-ada-error/20 text-ada-error-text px-4 py-3 rounded-xl text-sm font-bold">
+              ⚠️ {errorGrupo}
+            </div>
+          )}
+
+          <form onSubmit={handleCrearGrupo} className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-8">
+            <select
+              value={formGrupo.idGrado}
+              onChange={(e) => setFormGrupo((prev) => ({ ...prev, idGrado: e.target.value }))}
+              className="border border-ada-bg-secondary rounded-xl px-4 py-2.5 text-sm font-medium text-ada-text bg-white focus:outline-none focus:border-ada-purple focus:ring-1 focus:ring-ada-purple"
+            >
+              <option value="">Grado...</option>
+              {grados.map((g) => (
+                <option key={g.idgrado} value={g.idgrado}>{g.nombregrado}</option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              placeholder="Nombre del grupo (ej. Sexto B)"
+              value={formGrupo.nombre}
+              onChange={(e) => setFormGrupo((prev) => ({ ...prev, nombre: e.target.value }))}
+              className="border border-ada-bg-secondary rounded-xl px-4 py-2.5 text-sm font-medium text-ada-text bg-white focus:outline-none focus:border-ada-purple focus:ring-1 focus:ring-ada-purple"
+            />
+
+            <select
+              value={formGrupo.idDocente}
+              onChange={(e) => setFormGrupo((prev) => ({ ...prev, idDocente: e.target.value }))}
+              className="border border-ada-bg-secondary rounded-xl px-4 py-2.5 text-sm font-medium text-ada-text bg-white focus:outline-none focus:border-ada-purple focus:ring-1 focus:ring-ada-purple"
+            >
+              <option value="">Docente...</option>
+              {docentes.map((d) => (
+                <option key={d.iddocente} value={d.iddocente}>{d.nombre} — {d.correo}</option>
+              ))}
+            </select>
+
+            <button
+              type="submit"
+              disabled={creandoGrupo}
+              className="bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-sm rounded-xl shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {creandoGrupo ? 'Creando...' : 'Crear grupo'}
+            </button>
+          </form>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="bg-ada-bg border-b border-ada-bg-secondary text-ada-text-secondary text-xs font-display uppercase tracking-widest">
+                  <th className="p-4 font-bold">Grupo</th>
+                  <th className="p-4 font-bold">Grado</th>
+                  <th className="p-4 font-bold">Docente</th>
+                  <th className="p-4 font-bold">Código</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ada-bg-secondary">
+                {gruposConDocente.length === 0 ? (
+                  <tr>
+                    <td colSpan="4" className="p-6 text-center text-ada-text-secondary">
+                      Aún no hay grupos creados.
+                    </td>
+                  </tr>
+                ) : (
+                  gruposConDocente.map((g) => (
+                    <tr key={g.idgrupo}>
+                      <td className="p-4 font-display font-bold text-ada-text">{g.nombre}</td>
+                      <td className="p-4 text-ada-text-secondary">{nombreGrado(g.idgrado)}</td>
+                      <td className="p-4 text-ada-text-secondary">
+                        {g.iddocente ? (
+                          nombreDocente(g.iddocente)
+                        ) : (
+                          <span className="text-ada-warning-text font-bold">Sin asignar</span>
+                        )}
+                      </td>
+                      <td className="p-4">
+                        <span className="font-mono text-xs bg-ada-bg-secondary text-ada-purple px-2 py-1 rounded-lg">
+                          {g.codigoacceso || '—'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
 
       </main>

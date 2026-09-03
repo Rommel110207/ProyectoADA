@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { supabase } from '../lib/supabaseClient';
+import { obtenerEstudiantesGrupoDocente } from '../features/teacher/docenteService';
 
 export default function PanelDocente() {
   const navigate = useNavigate();
@@ -10,7 +11,7 @@ export default function PanelDocente() {
   const [cargando, setCargando] = useState(true);
   const [errorBD, setErrorBD] = useState('');
   const [busqueda, setBusqueda] = useState('');
-  const [filtroGrado, setFiltroGrado] = useState('Todos');
+  const [filtroGrupo, setFiltroGrupo] = useState('Todos');
 
   useEffect(() => {
     obtenerEstudiantes();
@@ -21,30 +22,27 @@ export default function PanelDocente() {
       setCargando(true);
       setErrorBD('');
 
-      // Traer usuarios cuyo rol sea 'ESTUDIANTE' o 'estudiante'
-      const { data, error } = await supabase
-        .from('perfilusuario')
-        .select('*')
-        .ilike('tipousuario', 'estudiante');
+      // RPC obtener_estudiantes_grupo_docente: ya viene filtrado al grupo
+      // del docente autenticado, con el progreso calculado en el servidor.
+      const data = await obtenerEstudiantesGrupoDocente();
 
-      if (error) throw error;
-
-      const listaFormateada = (data || []).map((item) => ({
-        id: item.idusuario || item.id,
-        nombre: item.nombre || item.correo || 'Estudiante sin nombre',
+      const listaFormateada = data.map((item) => ({
+        id: item.idestudiante,
+        nombre: item.nombre || 'Sin nombre',
         correo: item.correo || '',
-        grado: item.grado || '4.º Grado',
-        progreso: item.progreso ?? 0,
-        retos: item.retos ?? 0,
+        grupo: item.nombregrupo || 'Sin grupo',
+        completados: Number(item.minijuegos_completados) || 0,
+        totales: Number(item.minijuegos_totales) || 0,
+        puntaje: Number(item.puntaje_total) || 0,
         activo: item.activo ?? true,
-        fechaRegistro: item.created_at
-          ? new Date(item.created_at).toLocaleDateString('es-ES')
-          : 'Reciente',
+        ultimaActividad: item.ultima_actividad
+          ? new Date(item.ultima_actividad).toLocaleDateString('es-ES')
+          : 'Sin actividad',
       }));
 
       setEstudiantes(listaFormateada);
     } catch (err) {
-      console.error('Error al consultar estudiantes:', err);
+      console.error('Error al consultar estudiantes del grupo:', err);
       setErrorBD('No se pudo cargar la lista de estudiantes desde Supabase.');
     } finally {
       setCargando(false);
@@ -56,22 +54,31 @@ export default function PanelDocente() {
     navigate('/seleccionAcceso');
   };
 
-  // Filtrado de alumnas por búsqueda y grado
+  // Grupos reales presentes en los datos (un docente puede tener más de uno)
+  const grupos = useMemo(
+    () => [...new Set(estudiantes.map((e) => e.grupo))],
+    [estudiantes]
+  );
+
   const estudiantesFiltrados = estudiantes.filter((est) => {
-    const coincideNombre = est.nombre.toLowerCase().includes(busqueda.toLowerCase());
-    const coincideGrado = filtroGrado === 'Todos' || est.grado === filtroGrado;
-    return coincideNombre && coincideGrado;
+    const coincideNombre =
+      est.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
+      est.correo.toLowerCase().includes(busqueda.toLowerCase());
+    const coincideGrupo = filtroGrupo === 'Todos' || est.grupo === filtroGrupo;
+    return coincideNombre && coincideGrupo;
   });
+
+  const progresoDe = (est) => (est.totales > 0 ? Math.round((est.completados / est.totales) * 100) : 0);
 
   const totalAlumnas = estudiantes.length;
   const promedioProgreso = totalAlumnas > 0
-    ? Math.round(estudiantes.reduce((acc, curr) => acc + curr.progreso, 0) / totalAlumnas)
+    ? Math.round(estudiantes.reduce((acc, curr) => acc + progresoDe(curr), 0) / totalAlumnas)
     : 0;
-  const completadas = estudiantes.filter((e) => e.progreso === 100).length;
+  const completadas = estudiantes.filter((e) => e.totales > 0 && e.completados === e.totales).length;
 
   return (
     <div className="min-h-screen bg-ada-bg flex flex-col font-body">
-      
+
       {/* Navbar Exclusivo del Docente */}
       <header className="bg-white border-b border-ada-bg-secondary px-8 py-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
@@ -82,8 +89,8 @@ export default function PanelDocente() {
         </div>
 
         <div className="flex items-center gap-6">
-          <button 
-            onClick={obtenerEstudiantes} 
+          <button
+            onClick={obtenerEstudiantes}
             className="text-xs font-display font-bold text-ada-text-secondary hover:text-ada-teal transition-colors"
           >
             🔄 Recargar
@@ -99,18 +106,18 @@ export default function PanelDocente() {
 
       {/* Contenido Principal */}
       <main className="flex-1 w-full max-w-6xl mx-auto p-6">
-        
+
         {/* Encabezado */}
         <div className="bg-ada-night rounded-3xl p-8 text-white mb-8 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative overflow-hidden">
           <div className="absolute -top-10 -right-10 w-64 h-64 bg-ada-teal rounded-full blur-[80px] opacity-20 -z-0"></div>
-          
+
           <div className="z-10">
             <span className="bg-ada-teal/20 text-ada-teal border border-ada-teal/30 text-xs font-display font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3 inline-block">
               Gestión Pedagógica
             </span>
             <h1 className="text-3xl font-display font-black tracking-tight text-white mb-2">Seguimiento de Estudiantes</h1>
             <p className="text-ada-bg-secondary text-sm font-medium max-w-xl">
-              Consulta en tiempo real el progreso de las alumnas registradas en la base de datos.
+              Consulta en tiempo real el progreso de las alumnas de tu grupo.
             </p>
           </div>
         </div>
@@ -152,31 +159,33 @@ export default function PanelDocente() {
         <div className="bg-white rounded-3xl border border-ada-bg-secondary shadow-sm p-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
             <h2 className="text-xl font-display font-black text-ada-text">Alumnas en la plataforma</h2>
-            
+
             <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
               <input
                 type="text"
-                placeholder="Buscar por nombre..."
+                placeholder="Buscar por nombre o correo..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 className="px-5 py-3 rounded-xl border border-ada-bg-secondary text-sm font-medium focus:outline-none focus:border-ada-teal focus:ring-1 focus:ring-ada-teal w-full sm:w-64 bg-ada-bg"
               />
 
-              <div className="flex bg-ada-bg-secondary p-1 rounded-xl">
-                {['Todos', '4.º Grado', '5.º Grado', '6.º Grado'].map((grado) => (
-                  <button
-                    key={grado}
-                    onClick={() => setFiltroGrado(grado)}
-                    className={`px-4 py-2 rounded-lg text-xs font-display font-bold transition-all ${
-                      filtroGrado === grado
-                        ? 'bg-white text-ada-teal shadow-sm'
-                        : 'text-ada-text-secondary hover:text-ada-text'
-                    }`}
-                  >
-                    {grado === 'Todos' ? 'Todos' : grado.replace(' Grado', '')}
-                  </button>
-                ))}
-              </div>
+              {grupos.length > 1 && (
+                <div className="flex bg-ada-bg-secondary p-1 rounded-xl">
+                  {['Todos', ...grupos].map((grupo) => (
+                    <button
+                      key={grupo}
+                      onClick={() => setFiltroGrupo(grupo)}
+                      className={`px-4 py-2 rounded-lg text-xs font-display font-bold transition-all ${
+                        filtroGrupo === grupo
+                          ? 'bg-white text-ada-teal shadow-sm'
+                          : 'text-ada-text-secondary hover:text-ada-text'
+                      }`}
+                    >
+                      {grupo}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -185,10 +194,10 @@ export default function PanelDocente() {
               <thead>
                 <tr className="bg-ada-bg border-b border-ada-bg-secondary text-ada-text-secondary text-xs font-display uppercase tracking-widest">
                   <th className="py-4 px-6 font-bold rounded-tl-xl">Estudiante</th>
-                  <th className="py-4 px-6 font-bold">Grado</th>
+                  <th className="py-4 px-6 font-bold">Grupo</th>
                   <th className="py-4 px-6 font-bold">Progreso</th>
-                  <th className="py-4 px-6 font-bold text-center">Retos</th>
-                  <th className="py-4 px-6 font-bold">Registro</th>
+                  <th className="py-4 px-6 font-bold text-center">Minijuegos</th>
+                  <th className="py-4 px-6 font-bold">Última actividad</th>
                   <th className="py-4 px-6 font-bold rounded-tr-xl">Estado</th>
                 </tr>
               </thead>
@@ -197,15 +206,17 @@ export default function PanelDocente() {
                   <tr>
                     <td colSpan="6" className="text-center py-10 text-ada-text-secondary font-bold">
                       <div className="flex justify-center items-center gap-3">
-                         <div className="w-5 h-5 border-2 border-ada-teal border-t-transparent rounded-full animate-spin"></div>
-                         Cargando estudiantes...
+                      <div className="w-5 h-5 border-2 border-ada-teal border-t-transparent rounded-full animate-spin"></div>
+                      Cargando estudiantes...
                       </div>
                     </td>
                   </tr>
                 ) : estudiantesFiltrados.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="text-center py-10 text-ada-text-secondary">
-                      No hay estudiantes registradas con esos criterios.
+                      {estudiantes.length === 0
+                        ? 'Aún no tienes estudiantes asignadas a tu grupo.'
+                        : 'No hay estudiantes registradas con esos criterios.'}
                     </td>
                   </tr>
                 ) : (
@@ -217,24 +228,24 @@ export default function PanelDocente() {
                           <span className="block text-xs font-body text-ada-text-secondary font-normal mt-0.5">{est.correo}</span>
                         )}
                       </td>
-                      <td className="py-5 px-6 text-ada-text-secondary">{est.grado}</td>
+                      <td className="py-5 px-6 text-ada-text-secondary">{est.grupo}</td>
                       <td className="py-5 px-6">
                         <div className="flex items-center gap-3">
                           <div className="w-32 bg-ada-bg-secondary h-2.5 rounded-full overflow-hidden">
                             <div
                               className="h-full bg-ada-teal rounded-full transition-all duration-500"
-                              style={{ width: `${est.progreso}%` }}
+                              style={{ width: `${progresoDe(est)}%` }}
                             ></div>
                           </div>
-                          <span className="text-xs font-display font-bold text-ada-text">{est.progreso}%</span>
+                          <span className="text-xs font-display font-bold text-ada-text">{progresoDe(est)}%</span>
                         </div>
                       </td>
                       <td className="py-5 px-6 text-center">
                         <span className="bg-ada-info-bg text-ada-info-text font-display font-bold px-3 py-1 rounded-lg text-xs">
-                          {est.retos} completados
+                          {est.completados} / {est.totales}
                         </span>
                       </td>
-                      <td className="py-5 px-6 text-ada-text-secondary text-xs">{est.fechaRegistro}</td>
+                      <td className="py-5 px-6 text-ada-text-secondary text-xs">{est.ultimaActividad}</td>
                       <td className="py-5 px-6">
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-display font-bold inline-block ${
