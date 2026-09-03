@@ -42,6 +42,7 @@ ADA sustituye la lectura pasiva y memorística por **minijuegos, retos conceptua
 | Control de versiones | Git + GitHub |
 | Diseño | Figma |
 | Gestión | Trello |
+  
 
 ### Tecnologías diferidas
 
