@@ -72,3 +72,75 @@ export const rechazarUsuario = async (idUsuario) => {
   if (error) throw error;
   return true;
 };
+
+// 4. Docentes ya aprobados (para poder asignarles un grupo).
+// Se consulta 'docente' y 'perfilusuario' por separado y se unen en JS,
+// porque no hay una FK directa entre esas dos tablas que Supabase pueda
+// usar para un embed automático (ambas apuntan a auth.users por su lado).
+export const obtenerDocentesAprobados = async () => {
+  const { data: docentes, error: errDocentes } = await supabase
+    .from('docente')
+    .select('iddocente, idusuario, colegio');
+  if (errDocentes) throw errDocentes;
+  if (!docentes || docentes.length === 0) return [];
+
+  const ids = docentes.map((d) => d.idusuario);
+  const { data: perfiles, error: errPerfiles } = await supabase
+    .from('perfilusuario')
+    .select('idusuario, nombre, correo')
+    .in('idusuario', ids);
+  if (errPerfiles) throw errPerfiles;
+
+  const perfilPorId = Object.fromEntries((perfiles || []).map((p) => [p.idusuario, p]));
+  return docentes.map((d) => ({
+    iddocente: d.iddocente,
+    idusuario: d.idusuario,
+    colegio: d.colegio,
+    nombre: perfilPorId[d.idusuario]?.nombre || 'Sin nombre',
+    correo: perfilPorId[d.idusuario]?.correo || '',
+  }));
+};
+
+// 5. Grupos existentes, con su docente asignado (o sin asignar), para el
+// panel de "Grupos y Docentes".
+export const obtenerGruposConDocente = async () => {
+  const { data, error } = await supabase
+    .from('grupo')
+    .select('idgrupo, nombre, idgrado, iddocente, codigoacceso')
+    .order('idgrupo', { ascending: true });
+  if (error) throw error;
+  return data || [];
+};
+
+// Código de acceso legible a partir del nombre del grupo, siguiendo el mismo
+// patrón que ya usan los grupos existentes (ej. "Sexto B" -> "SEXTO-B-2026").
+// La columna 'codigoacceso' de 'grupo' es NOT NULL sin default, así que hay
+// que generarlo aquí.
+const generarCodigoAcceso = (nombreGrupo) => {
+  const slug = nombreGrupo
+    .trim()
+    .toUpperCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '') // quita acentos
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const anio = new Date().getFullYear();
+  return `${slug}-${anio}`;
+};
+
+// 6. Crear un grupo nuevo y asignarlo a un docente ya aprobado.
+// La política RLS 'grupo_escribe_admin' permite INSERT directo al rol admin,
+// así que no hace falta una RPC dedicada para esto.
+export const crearGrupo = async ({ nombre, idGrado, idDocente }) => {
+  const { data, error } = await supabase
+    .from('grupo')
+    .insert({
+      nombre,
+      idgrado: idGrado,
+      iddocente: idDocente,
+      codigoacceso: generarCodigoAcceso(nombre),
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+};
