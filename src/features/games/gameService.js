@@ -58,6 +58,33 @@ export const responderReactivoOrden = async (idReactivo, ordenIds) => {
     return data[0];
 };
 
+// Obtiene los conceptos y definiciones de un reactivo tipo EMPAREJAR, ambos
+// mezclados por el servidor. Las definiciones vienen identificadas con un
+// token (hash con secreto del lado del servidor), nunca con su idopcion real,
+// para que no se pueda deducir la pareja correcta solo mirando los datos.
+export const obtenerPasosEmparejamiento = async (idReactivo) => {
+    const { data, error } = await supabase.rpc('obtener_pasos_emparejamiento', {
+        p_idreactivo: idReactivo,
+    });
+
+    if (error) throw error;
+    // Esta RPC devuelve un solo objeto JSON (no una tabla de filas)
+    return data; // { conceptos: [{ id_concepto, texto }], definiciones: [{ token_definicion, texto }] }
+};
+
+// Envía las parejas que armó el estudiante; la comparación ocurre en el
+// servidor, recalculando el mismo hash con el secreto que nunca sale de SQL
+export const responderReactivoEmparejar = async (idReactivo, parejas) => {
+    const { data, error } = await supabase.rpc('responder_reactivo_emparejar', {
+        p_idreactivo: idReactivo,
+        p_parejas: parejas, // [{ id_concepto, token_definicion }]
+    });
+
+    if (error) throw error;
+    // Retorna: [{ es_correcta, puntaje_obtenido, mensaje, explicacion }]
+    return data[0];
+};
+
 // Registra el resultado global al finalizar el minijuego y devuelve si se obtuvo una insignia
 export const registrarResultadoMinijuego = async (idMinijuego, puntaje) => {
   try {
