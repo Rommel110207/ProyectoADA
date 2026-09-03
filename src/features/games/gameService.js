@@ -34,6 +34,30 @@ export const responderReactivo = async (idReactivo, idOpcion) => {
     return data[0]; 
 };
 
+// Obtiene los pasos de un reactivo tipo ORDENAR, ya mezclados por el servidor
+// (a diferencia de obtenerOpcionesReactivo, esta RPC NO devuelve el orden real)
+export const obtenerPasosReactivo = async (idReactivo) => {
+    const { data, error } = await supabase.rpc('obtener_pasos_reactivo', {
+        p_idreactivo: idReactivo,
+    });
+
+    if (error) throw error;
+    return data; // Retorna: [{ idopcion, texto }]
+};
+
+// Envía la secuencia completa que armó el estudiante; la comparación contra
+// el orden real ocurre en el servidor (responder_reactivo_orden)
+export const responderReactivoOrden = async (idReactivo, ordenIds) => {
+    const { data, error } = await supabase.rpc('responder_reactivo_orden', {
+        p_idreactivo: idReactivo,
+        p_orden_ids: ordenIds,
+    });
+
+    if (error) throw error;
+    // Retorna: [{ es_correcta, puntaje_obtenido, mensaje, explicacion }]
+    return data[0];
+};
+
 // Registra el resultado global al finalizar el minijuego y devuelve si se obtuvo una insignia
 export const registrarResultadoMinijuego = async (idMinijuego, puntaje) => {
   try {
