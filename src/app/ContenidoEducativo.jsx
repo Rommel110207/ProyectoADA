@@ -121,11 +121,13 @@ export default function ContenidoEducativo() {
                 {/* Contenido Principal (Lectura) */}
                 <div className="lg:col-span-2 bg-white rounded-3xl p-8 border border-ada-bg-secondary shadow-sm">
 
-                  {/* Espacio para la ilustración del tema */}
-                  <div className="bg-ada-bg-secondary rounded-2xl h-64 flex flex-col items-center justify-center border border-ada-bg-secondary mb-8 overflow-hidden relative">
-                     <span className="text-ada-text-secondary/50 font-display font-bold">
-                       [Espacio para ilustración de la lección]
-                     </span>
+                  {/* Espacio para la ilustración del tema con Adi como comodín */}
+                  <div className="bg-[#F3F0FF] rounded-2xl h-64 flex flex-col items-center justify-center border-2 border-dashed border-[#5B46E0]/30 mb-8 overflow-hidden relative p-4">
+                    <img 
+                      src={adiGuia} 
+                      alt="Ilustración de la lección" 
+                      className="h-48 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" 
+                    />
                   </div>
 
                   <h3 className="text-xl font-display font-bold text-ada-text mb-4">
