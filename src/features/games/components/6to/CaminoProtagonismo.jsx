@@ -1,6 +1,4 @@
-﻿import React from 'react';
-
-export default function CaminoProtagonismo() {
-  return <div>Componente en construcción: CaminoProtagonismo</div>;
-}
+﻿import React, { useState } from 'react';
+const etapas = ['Observar una necesidad', 'Escuchar al grupo', 'Proponer una idea', 'Actuar en equipo'];
+export default function CaminoProtagonismo({ onFinalizar }) { const [activas, setActivas] = useState([]); const activar = (etapa) => setActivas((actual) => actual.includes(etapa) ? actual : [...actual, etapa]); const finalizar = () => onFinalizar?.({ puntos: activas.length * 25, completado: activas.length === etapas.length }); return <div className="space-y-6"><div><p className="text-sm text-gray-500">Avanza por las etapas para transformar tu comunidad.</p><h2 className="text-2xl font-bold text-gray-800">Camino del protagonismo</h2></div><div className="space-y-3">{etapas.map((etapa, indice) => <button key={etapa} type="button" onClick={() => activar(etapa)} className={`flex w-full items-center gap-4 rounded-xl border-2 p-4 text-left transition-all ${activas.includes(etapa) ? 'border-[#5B46E0] bg-purple-50' : 'border-gray-100 hover:border-[#5B46E0]'}`}><span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#5B46E0] font-bold text-white">{indice + 1}</span><span className="font-semibold text-gray-800">{etapa}</span></button>)}</div><button type="button" onClick={finalizar} className="rounded-xl bg-[#5B46E0] px-6 py-3 font-semibold text-white hover:bg-[#4A36C4]">Completar camino</button></div>; }
 
