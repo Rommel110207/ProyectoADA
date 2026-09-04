@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { supabase } from '../lib/supabaseClient';
 import { obtenerProgresoEstudiante, obtenerInsigniasEstudiante } from '../features/progress/progressService';
+import { normalizarGrado } from '../utils/grados';
 
 export default function PerfilProgreso() {
   const navigate = useNavigate();
@@ -54,6 +55,7 @@ export default function PerfilProgreso() {
     || usuarioAuth?.user_metadata?.grado
     || localStorage.getItem('ada_grado')
     || '4.º Grado (Primaria)';
+  const gradoRuta = normalizarGrado(gradoMostrado) || '4to';
 
   const regionMostrada = perfilBD?.region
     || usuarioAuth?.user_metadata?.region
@@ -86,7 +88,7 @@ export default function PerfilProgreso() {
         <header className="flex justify-between items-center pb-6 border-b border-ada-bg-secondary mb-8">
           <img src={logoHorizontal} alt="ADA Logo" className="h-9 w-auto object-contain" />
           <button
-            onClick={() => navigate('/rutaAprendizaje')}
+            onClick={() => navigate(`/ruta-aprendizaje/${gradoRuta}`)}
             className="text-ada-text-secondary hover:text-ada-purple font-display font-bold text-sm transition-colors"
           >
             ← Inicio
@@ -156,7 +158,7 @@ export default function PerfilProgreso() {
             <p className="text-ada-bg-secondary text-sm font-medium">Completa más lecciones para aumentar tu nivel.</p>
           </div>
           <button
-            onClick={() => navigate('/rutaAprendizaje')}
+            onClick={() => navigate(`/ruta-aprendizaje/${gradoRuta}`)}
             className="z-10 bg-ada-yellow hover:bg-ada-warning text-ada-warning-text font-display font-black px-8 py-4 rounded-xl transition-all w-full md:w-auto whitespace-nowrap shadow-md focus:ring-2 focus:ring-ada-yellow"
           >
             Continuar actividad
