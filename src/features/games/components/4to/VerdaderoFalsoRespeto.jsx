@@ -1,6 +1,4 @@
-﻿import React from 'react';
-
-export default function VerdaderoFalsoRespeto() {
-  return <div>Componente en construcción: VerdaderoFalsoRespeto</div>;
-}
+﻿import React, { useState } from 'react';
+const afirmaciones = ['Escuchar a otras personas demuestra respeto.', 'Solo algunas personas pueden liderar.', 'Resolver hablando ayuda a convivir.'];
+export default function VerdaderoFalsoRespeto({ onFinalizar }) { const [respuestas, setRespuestas] = useState({}); const correctas = [true, false, true]; const finalizar = () => { const puntos = afirmaciones.reduce((total, _, indice) => total + (respuestas[indice] === correctas[indice] ? 1 : 0), 0); onFinalizar?.({ puntos: puntos * 33, completado: puntos === afirmaciones.length }); }; return <div className="space-y-6"><div><p className="text-sm text-gray-500">Lee cada afirmación y decide si promueve el respeto.</p><h2 className="text-2xl font-bold text-gray-800">Verdadero o falso: respeto</h2></div>{afirmaciones.map((afirmacion, indice) => <div key={afirmacion} className="rounded-xl border border-purple-100 bg-purple-50/60 p-4"><p className="mb-3 text-gray-800">{afirmacion}</p><div className="flex gap-3">{[true, false].map((valor) => <button key={String(valor)} type="button" onClick={() => setRespuestas((actual) => ({ ...actual, [indice]: valor }))} className={`rounded-xl border-2 px-5 py-2 font-semibold transition-all ${respuestas[indice] === valor ? 'border-[#5B46E0] bg-[#5B46E0] text-white' : 'border-gray-100 bg-white hover:border-[#5B46E0]'}`}>{valor ? 'Verdadero' : 'Falso'}</button>)}</div></div>)}<button type="button" onClick={finalizar} className="rounded-xl bg-[#5B46E0] px-6 py-3 font-semibold text-white hover:bg-[#4A36C4]">Comprobar respuestas</button></div>; }
 

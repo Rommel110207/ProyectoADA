@@ -1,6 +1,4 @@
-﻿import React from 'react';
-
-export default function LineaTiempoDialogo() {
-  return <div>Componente en construcción: LineaTiempoDialogo</div>;
-}
+﻿import React, { useState } from 'react';
+const pasos = ['Calmarse y escuchar', 'Expresar lo que sentimos', 'Proponer soluciones', 'Llegar a un acuerdo'];
+export default function LineaTiempoDialogo({ onFinalizar }) { const [orden, setOrden] = useState([]); const elegir = (paso) => !orden.includes(paso) && setOrden((actual) => [...actual, paso]); const finalizar = () => onFinalizar?.({ puntos: orden.length * 25, completado: orden.join('|') === pasos.join('|') }); return <div className="space-y-6"><div><p className="text-sm text-gray-500">Selecciona los pasos en el orden correcto para resolver un conflicto.</p><h2 className="text-2xl font-bold text-gray-800">Línea del diálogo</h2></div><div className="space-y-3">{orden.map((paso, indice) => <div key={paso} className="flex items-center gap-3 rounded-xl border border-purple-100 bg-purple-50/60 p-3"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#5B46E0] font-bold text-white">{indice + 1}</span>{paso}</div>)}</div><div className="grid gap-3">{pasos.map((paso) => <button key={paso} type="button" onClick={() => elegir(paso)} disabled={orden.includes(paso)} className="rounded-xl border-2 border-gray-100 p-4 text-left transition-all hover:border-[#5B46E0] hover:bg-purple-50/50 disabled:opacity-50">{paso}</button>)}</div><button type="button" onClick={finalizar} className="rounded-xl bg-[#5B46E0] px-6 py-3 font-semibold text-white hover:bg-[#4A36C4]">Comprobar secuencia</button></div>; }
 
