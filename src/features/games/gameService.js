@@ -1,5 +1,18 @@
 import { supabase } from '../../lib/supabaseClient';
 
+// Obtiene el minijuego para conocer su TipoMecanica real cuando se recarga
+// la pantalla y ya no existe location.state.
+export const obtenerMinijuegoPorId = async (idMinijuego) => {
+    const { data, error } = await supabase
+        .from('minijuego')
+        .select('idminijuego, titulo, tipomecanica, puntosrecompensa, rutajuego')
+        .eq('idminijuego', idMinijuego)
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
 // Obtiene la lista de reactivos (preguntas) de un minijuego específico
 export const obtenerReactivosPorMinijuego = async (idMinijuego) => {
     const { data, error } = await supabase
@@ -85,19 +98,33 @@ export const responderReactivoEmparejar = async (idReactivo, parejas) => {
     return data[0];
 };
 
-// Registra el resultado global al finalizar el minijuego y devuelve si se obtuvo una insignia
-export const registrarResultadoMinijuego = async (idMinijuego, puntaje) => {
-  try {
-    const { data, error } = await supabase.rpc('registrar_resultado_minijuego', {
-      p_idminijuego: idMinijuego,
-      p_puntaje_obtenido: puntaje,
+// Valida una ronda de Palabra Oculta. El cliente manda todas las letras ya
+// probadas; el servidor recalcula el estado sin exponer la palabra completa
+// hasta que la ronda termina por éxito o fracaso.
+export const responderReactivoPalabraOculta = async (idReactivo, letrasProbadas) => {
+    const { data, error } = await supabase.rpc('responder_reactivo_palabra_oculta', {
+        p_idreactivo: idReactivo,
+        p_letras: letrasProbadas,
     });
 
     if (error) throw error;
-    // Retorna: [{ completado, insignia_otorgada, nombre_insignia }]
-    return data ? data[0] : null;
-  } catch (error) {
-    console.error('Error al registrar resultado del minijuego:', error);
-    throw error;
-  }
+    // Retorna: [{ palabra_parcial, errores, max_intentos, completada, agotada, palabra_resuelta, puntaje_obtenido, mensaje }]
+    return data[0];
+};
+
+// Registra el resultado global al finalizar el minijuego y devuelve si se obtuvo una insignia
+export const registrarResultadoMinijuego = async (idMinijuego, puntaje) => {
+    try {
+    const { data, error } = await supabase.rpc('registrar_resultado_minijuego', {
+                p_idminijuego: idMinijuego,
+                p_puntaje_obtenido: puntaje,
+            });
+
+            if (error) throw error;
+            // Retorna: [{ completado, insignia_otorgada, nombre_insignia }]
+            return data ? data[0] : null;
+        } catch (error) {
+        console.error('Error al registrar resultado del minijuego:', error);
+        throw error;
+    }
 };

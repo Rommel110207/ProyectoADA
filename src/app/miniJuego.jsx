@@ -1,10 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
-import { obtenerReactivosPorMinijuego } from '../features/games/gameService';
+import { obtenerMinijuegoPorId, obtenerReactivosPorMinijuego } from '../features/games/gameService';
 
 // Importar el registro de todos los juegos dinámicos
 import { REGISTRO_JUEGOS } from '../features/games/registroJuegos';
+
+const MECANICA_POR_TIPO_REACTIVO = {
+  OPCION_MULTIPLE: 'trivia',
+  VERDADERO_FALSO: 'verdadero_falso',
+  ORDENAR: 'ordenar',
+  EMPAREJAR: 'emparejar',
+  COMPLETAR_FRASE: 'completar_frase',
+  PALABRA_OCULTA: 'palabra_oculta',
+  SOPA_LETRAS: 'sopa_letras',
+  ADIVINA_QUIEN: 'adivina_quien',
+};
 
 export default function MiniJuego() {
   const navigate = useNavigate();
@@ -36,25 +47,23 @@ export default function MiniJuego() {
 
     const cargarDatos = async () => {
       try {
-        const data = await obtenerReactivosPorMinijuego(idMinijuego);
+        const [minijuego, data] = await Promise.all([
+          obtenerMinijuegoPorId(idMinijuego),
+          obtenerReactivosPorMinijuego(idMinijuego),
+        ]);
         setReactivos(data);
-        
+
         const mecanicaDelLocation = location.state?.tipomecanica;
-        if (mecanicaDelLocation) {
-          setMinijuegoBD({ tipomecanica: mecanicaDelLocation });
+        if (mecanicaDelLocation || minijuego?.tipomecanica) {
+          setMinijuegoBD({
+            ...minijuego,
+            tipomecanica: mecanicaDelLocation || minijuego.tipomecanica,
+          });
         } else if (data.length > 0) {
-           const tipo = data[0].tiporeactivo;
-           if (tipo === 'OPCION_MULTIPLE') setMinijuegoBD({ tipomecanica: 'trivia' });
-           else if (tipo === 'VERDADERO_FALSO') setMinijuegoBD({ tipomecanica: 'verdadero_falso' });
-           else if (tipo === 'ORDENAR') setMinijuegoBD({ tipomecanica: 'ordenar' });
-           else if (tipo === 'EMPAREJAR') setMinijuegoBD({ tipomecanica: 'emparejar' });
-           // Nota: 'CLASIFICAR' no existe como TipoReactivo (la restricción de la BD solo
-           // permite OPCION_MULTIPLE, VERDADERO_FALSO, ARRASTRAR_SOLTAR, ORDENAR, EMPAREJAR). El
-           // minijuego "Clasificar" usa reactivos VERDADERO_FALSO por dentro; lo que lo
-           // distingue es Minijuego.TipoMecanica, no este campo.
-           else setMinijuegoBD({ tipomecanica: 'trivia' }); // default fallback
+          const tipo = data[0].tiporeactivo;
+          setMinijuegoBD({ tipomecanica: MECANICA_POR_TIPO_REACTIVO[tipo] || 'trivia' });
         } else {
-           setMinijuegoBD({ tipomecanica: 'trivia' }); // fallback
+          setMinijuegoBD({ tipomecanica: 'trivia' }); // fallback
         }
 
       } catch (err) {
@@ -160,7 +169,17 @@ export default function MiniJuego() {
   const tipomecanica = minijuegoBD?.tipomecanica || 'trivia';
   const ComponenteJuego = REGISTRO_JUEGOS[tipomecanica];
 
-  const juegosConectados = ['trivia', 'verdadero_falso', 'clasificar', 'ordenar', 'emparejar'];
+  const juegosConectados = [
+    'trivia',
+    'verdadero_falso',
+    'clasificar',
+    'ordenar',
+    'emparejar',
+    'completar_frase',
+    'palabra_oculta',
+    'sopa_letras',
+    'adivina_quien',
+  ];
   const estaConectado = juegosConectados.includes(tipomecanica);
 
   if (!ComponenteJuego) {
