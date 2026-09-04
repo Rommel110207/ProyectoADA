@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { supabase } from '../lib/supabaseClient';
-import { obtenerProgresoEstudiante, obtenerInsigniasEstudiante } from '../features/progress/progressService';
+import { obtenerInsigniasEstudiante } from '../features/progress/progressService';
 import { normalizarGrado } from '../utils/grados';
 
 export default function PerfilProgreso() {
@@ -10,10 +10,22 @@ export default function PerfilProgreso() {
   const [cargando, setCargando] = useState(true);
   const [perfilBD, setPerfilBD] = useState(null);
   const [usuarioAuth, setUsuarioAuth] = useState(null);
-  const [progreso, setProgreso] = useState([]);
   const [insignias, setInsignias] = useState([]);
+  const [puntosLocales, setPuntosLocales] = useState(0);
+  const [insigniasLocales, setInsigniasLocales] = useState([]);
+  const [completadasLocales, setCompletadasLocales] = useState(0);
 
   useEffect(() => {
+    setPuntosLocales(Number(localStorage.getItem('ada_puntos')) || 0);
+    setCompletadasLocales(Number(localStorage.getItem('ada_completadas')) || 0);
+
+    try {
+      const insigniasGuardadas = JSON.parse(localStorage.getItem('ada_insignias') || '[]');
+      setInsigniasLocales(Array.isArray(insigniasGuardadas) ? insigniasGuardadas : []);
+    } catch {
+      setInsigniasLocales([]);
+    }
+
     async function CargarPerfilCompleto() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -27,12 +39,8 @@ export default function PerfilProgreso() {
 
           if (data) setPerfilBD(data);
 
-          const [progresoData, insigniasData] = await Promise.allSettled([
-            obtenerProgresoEstudiante(),
-            obtenerInsigniasEstudiante(),
-          ]);
+          const [insigniasData] = await Promise.allSettled([obtenerInsigniasEstudiante()]);
 
-          if (progresoData.status === 'fulfilled') setProgreso(progresoData.value);
           if (insigniasData.status === 'fulfilled') setInsignias(insigniasData.value);
         }
       } catch (err) {
@@ -62,9 +70,9 @@ export default function PerfilProgreso() {
     || 'Jinotega';
 
   // Estadísticas reales: suma de progresoestudiante y conteo de insigniaobtenida
-  const puntosMostrados = progreso.reduce((total, p) => total + (p.mejorpuntaje || 0), 0);
-  const insigniasMostradas = insignias.length;
-  const actividadesCompletadas = progreso.filter((p) => p.fechacompletado).length;
+  const puntosMostrados = puntosLocales;
+  const insigniasMostradas = insigniasLocales.length;
+  const actividadesCompletadas = completadasLocales;
   const avanceMostrado = actividadesCompletadas > 0
     ? `${actividadesCompletadas} actividad${actividadesCompletadas === 1 ? '' : 'es'} completada${actividadesCompletadas === 1 ? '' : 's'}`
     : 'Aún sin actividades completadas';

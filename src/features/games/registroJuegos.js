@@ -46,51 +46,65 @@ export const REGISTRO_JUEGOS = {
   'adivina_quien': AdivinaQuien
 };
 
-const JUEGOS_POR_GRADO = {
+export const JUEGOS_REGISTRO = {
   '4to': {
-    clasificartareas: ClasificarTareas,
-    colorearigualdad: ColorearIgualdad,
-    laberintopaz: LaberintoPaz,
-    memorialeyes: MemoriaLeyes,
-    profesionsingenero: ProfesionesSinGenero,
-    sopavalores: SopaValores,
-    rompecabezasconvivencia: RompecabezasConvivencia,
-    verdaderofalsorespeto: VerdaderoFalsoRespeto,
+    'clasificar-tareas': ClasificarTareas,
+    'colorear-igualdad': ColorearIgualdad,
+    'laberinto-paz': LaberintoPaz,
+    'memoria-leyes': MemoriaLeyes,
+    'profesiones-sin-genero': ProfesionesSinGenero,
+    'rompecabezas-convivencia': RompecabezasConvivencia,
+    'sopa-valores': SopaValores,
+    'verdadero-falso-respeto': VerdaderoFalsoRespeto,
   },
   '5to': {
-    cazadorvalores: CazadorValores,
-    completarhistoria: CompletarHistoria,
-    decisionespaz: DecisionesPaz,
-    dibujaheroina: DibujaHeroina,
-    memoriacomplementariedad: MemoriaComplementariedad,
-    ruletasaber5to: RuletaSaber5to,
-    termometroemociones: TermometroEmociones,
-    lineatiempodialogo: LineaTiempoDialogo,
+    'cazador-valores': CazadorValores,
+    'completar-historia': CompletarHistoria,
+    'decisiones-paz': DecisionesPaz,
+    'dibuja-heroina': DibujaHeroina,
+    'linea-tiempo-dialogo': LineaTiempoDialogo,
+    'memoria-complementariedad': MemoriaComplementariedad,
+    'ruleta-saber-5to': RuletaSaber5to,
+    'termometro-emociones': TermometroEmociones,
   },
   '6to': {
-    buzondenuncias: BuzonDenuncias,
-    caminoprotagonismo: CaminoProtagonismo,
-    crucigramaciudadano: CrucigramaCiudadano,
-    detectivederechos: DetectiveDerechos,
-    disenaafiche: DisenaAfiche,
-    parejashistoricas: ParejasHistoricas,
-    ruletasaber6to: RuletaSaber6to,
-    simuladordebate: SimuladorDebate,
+    'buzon-denuncias': BuzonDenuncias,
+    'debate-comunitario': SimuladorDebate,
+    'mapa-derechos': DetectiveDerechos,
+    'medio-comunicacion': DisenaAfiche,
+    'mural-inclusion': ParejasHistoricas,
+    'plan-proyecto': CaminoProtagonismo,
+    'red-liderazgo': RuletaSaber6to,
+    'trivias-leyes': CrucigramaCiudadano,
+    // Alias de las rutas existentes en el catálogo actual.
+    'camino-protagonismo': CaminoProtagonismo,
+    'crucigrama-ciudadano': CrucigramaCiudadano,
+    'detective-derechos': DetectiveDerechos,
+    'disena-afiche': DisenaAfiche,
+    'parejas-historicas': ParejasHistoricas,
+    'ruleta-saber-6to': RuletaSaber6to,
+    'simulador-debate': SimuladorDebate,
   },
 };
 
-export const normalizarIdJuego = (valor = '') => valor.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+export const normalizarIdJuego = (valor = '') => valor
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
 
 export function obtenerJuegoPorGrado(grado, juegoId) {
   const gradoNormalizado = normalizarGrado(grado);
+  const juegosDelGrado = JUEGOS_REGISTRO[gradoNormalizado] || {};
   const idNormalizado = normalizarIdJuego(juegoId);
-  return JUEGOS_POR_GRADO[gradoNormalizado]?.[idNormalizado] || null;
+  return JUEGOS_REGISTRO[gradoNormalizado]?.[juegoId] || juegosDelGrado[idNormalizado] || null;
 }
 
 export function obtenerJuegoLegacy(grado, rutaJuego, mecanica, titulo) {
   const gradoNormalizado = normalizarGrado(grado);
   const candidatos = [rutaJuego, titulo].map(normalizarIdJuego).filter(Boolean);
-  const juegosDelGrado = JUEGOS_POR_GRADO[gradoNormalizado] || {};
+  const juegosDelGrado = JUEGOS_REGISTRO[gradoNormalizado] || {};
   const juegoEspecifico = Object.entries(juegosDelGrado).find(([nombre]) => candidatos.some((candidato) => candidato.includes(nombre)));
   return juegoEspecifico?.[1] || REGISTRO_JUEGOS[mecanica] || REGISTRO_JUEGOS.trivia;
 }
