@@ -31,6 +31,7 @@ import CaminoProtagonismo from './components/6to/CaminoProtagonismo';
 import CrucigramaCiudadano from './components/6to/CrucigramaCiudadano';
 import RuletaSaber6to from './components/6to/RuletaSaber6to';
 import SimuladorDebate from './components/6to/SimuladorDebate';
+import { normalizarGrado } from '../../utils/grados';
 
 // Diccionario que vincula un nombre de tipo (string) con el componente React
 export const REGISTRO_JUEGOS = {
@@ -46,7 +47,7 @@ export const REGISTRO_JUEGOS = {
 };
 
 const JUEGOS_POR_GRADO = {
-  '4': {
+  '4to': {
     clasificartareas: ClasificarTareas,
     colorearigualdad: ColorearIgualdad,
     laberintopaz: LaberintoPaz,
@@ -56,7 +57,7 @@ const JUEGOS_POR_GRADO = {
     rompecabezasconvivencia: RompecabezasConvivencia,
     verdaderofalsorespeto: VerdaderoFalsoRespeto,
   },
-  '5': {
+  '5to': {
     cazadorvalores: CazadorValores,
     completarhistoria: CompletarHistoria,
     decisionespaz: DecisionesPaz,
@@ -66,7 +67,7 @@ const JUEGOS_POR_GRADO = {
     termometroemociones: TermometroEmociones,
     lineatiempodialogo: LineaTiempoDialogo,
   },
-  '6': {
+  '6to': {
     buzondenuncias: BuzonDenuncias,
     caminoprotagonismo: CaminoProtagonismo,
     crucigramaciudadano: CrucigramaCiudadano,
@@ -78,12 +79,18 @@ const JUEGOS_POR_GRADO = {
   },
 };
 
-const normalizar = (valor = '') => valor.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+export const normalizarIdJuego = (valor = '') => valor.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 
-export function obtenerJuegoPorGrado(grado, rutaJuego, mecanica, titulo) {
-  const numeroGrado = normalizar(grado).match(/[456]/)?.[0];
-  const candidatos = [rutaJuego, titulo].map(normalizar).filter(Boolean);
-  const juegosDelGrado = JUEGOS_POR_GRADO[numeroGrado] || {};
+export function obtenerJuegoPorGrado(grado, juegoId) {
+  const gradoNormalizado = normalizarGrado(grado);
+  const idNormalizado = normalizarIdJuego(juegoId);
+  return JUEGOS_POR_GRADO[gradoNormalizado]?.[idNormalizado] || null;
+}
+
+export function obtenerJuegoLegacy(grado, rutaJuego, mecanica, titulo) {
+  const gradoNormalizado = normalizarGrado(grado);
+  const candidatos = [rutaJuego, titulo].map(normalizarIdJuego).filter(Boolean);
+  const juegosDelGrado = JUEGOS_POR_GRADO[gradoNormalizado] || {};
   const juegoEspecifico = Object.entries(juegosDelGrado).find(([nombre]) => candidatos.some((candidato) => candidato.includes(nombre)));
   return juegoEspecifico?.[1] || REGISTRO_JUEGOS[mecanica] || REGISTRO_JUEGOS.trivia;
 }

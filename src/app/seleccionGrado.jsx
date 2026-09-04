@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiIdea from '../assets/adi_idea.svg'; 
 import { obtenerGrados } from '../features/catalog/catalogoService';
+import { normalizarGrado } from '../utils/grados';
 
 export default function SeleccionGrado() {
   const navigate = useNavigate();
@@ -40,9 +41,10 @@ export default function SeleccionGrado() {
     }
 
     // Lógica original intacta
-    localStorage.setItem('ada_grado', grado.nombregrado);
+    const gradoRuta = normalizarGrado(grado.nombregrado);
+    localStorage.setItem('ada_grado', gradoRuta);
     localStorage.setItem('ada_idgrado', String(grado.idgrado));
-    navigate('/rutaAprendizaje', {
+    navigate(`/ruta-aprendizaje/${gradoRuta || '4to'}`, {
       state: { idGrado: grado.idgrado, nombreGrado: grado.nombregrado },
     });
   };

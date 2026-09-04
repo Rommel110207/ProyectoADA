@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 // Importamos a ADA en SVG para que acompañe la lectura
 import adiGuia from '../assets/adi_saludando.svg';
@@ -8,10 +8,20 @@ import {
   obtenerContenidoPorCompetencia,
   obtenerMinijuegosPorCompetencia,
 } from '../features/catalog/catalogoService';
+import { normalizarIdJuego } from '../features/games/registroJuegos';
+import { normalizarGrado } from '../utils/grados';
 
 export default function ContenidoEducativo() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { grado: gradoParam } = useParams();
+  const grado = normalizarGrado(gradoParam || location.state?.grado || localStorage.getItem('ada_grado')) || '4to';
+
+  useEffect(() => {
+    if (gradoParam !== grado) {
+      navigate(`/contenido/${grado}`, { replace: true, state: location.state });
+    }
+  }, [gradoParam, grado, navigate, location.state]);
 
   const idUnidad = location.state?.idUnidad;
   const tituloUnidad = location.state?.tituloUnidad || 'Unidad Seleccionada';
@@ -40,12 +50,12 @@ export default function ContenidoEducativo() {
           const primeraComp = comps[0];
           setCompetenciaSeleccionada(primeraComp);
 
-          const [conts, juegos] = await Promise.all([
-            obtenerContenidoPorCompetencia(primeraComp.idcompetencia),
-            obtenerMinijuegosPorCompetencia(primeraComp.idcompetencia),
-          ]);
-          setContenidos(conts);
-          setMinijuegos(juegos);
+          const datosPorCompetencia = await Promise.all(comps.map(async (competencia) => Promise.all([
+            obtenerContenidoPorCompetencia(competencia.idcompetencia),
+            obtenerMinijuegosPorCompetencia(competencia.idcompetencia),
+          ])));
+          setContenidos(datosPorCompetencia.flatMap(([conts]) => conts));
+          setMinijuegos(datosPorCompetencia.flatMap(([, juegos]) => juegos));
         }
       } catch (err) {
         setError(err.message || 'Error al cargar el contenido educativo.');
@@ -57,7 +67,8 @@ export default function ContenidoEducativo() {
   }, [idUnidad]);
 
   const handleIrAlMinijuego = (minijuego) => {
-    navigate('/minijuego', {
+    const juegoId = normalizarIdJuego(minijuego.rutajuego || minijuego.titulo);
+    navigate(`/juegos/${grado}/${juegoId}`, {
       state: {
         idMinijuego: minijuego.idminijuego,
         tituloMinijuego: minijuego.titulo,
