@@ -62,6 +62,8 @@ export default function ContenidoEducativo() {
         idMinijuego: minijuego.idminijuego,
         tituloMinijuego: minijuego.titulo,
         tipomecanica: minijuego.tipomecanica,
+        rutajuego: minijuego.rutajuego,
+        idGrado: localStorage.getItem('ada_idgrado'),
       },
     });
   };

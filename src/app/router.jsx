@@ -6,7 +6,7 @@ import Registro from './registro';
 import SeleccionGrado from './seleccionGrado';
 import RutaAprendizaje from './RutaAprendizaje';
 import ContenidoEducativo from './ContenidoEducativo';
-import MiniJuego from './miniJuego';
+import GameLayout from '../components/layout/GameLayout';
 import ResultadoActividad from './resultadoActividad';
 import PerfilProgreso from './perfilProgreso';
 import PanelDocente from './panelDocente';
@@ -36,8 +36,8 @@ export default function AppRouter() {
         <Route path="/contenido" element={<ContenidoEducativo />} />
         <Route path="/aprendizaje" element={<ContenidoEducativo />} />
 
-        <Route path="/miniJuego" element={<MiniJuego />} />
-        <Route path="/minijuego" element={<MiniJuego />} />
+        <Route path="/miniJuego" element={<GameLayout />} />
+        <Route path="/minijuego" element={<GameLayout />} />
         <Route path="/resultadoActividad" element={<ResultadoActividad />} />
 
         <Route path="/perfil" element={<PerfilProgreso />} />
