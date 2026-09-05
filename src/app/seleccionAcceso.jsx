@@ -6,6 +6,16 @@ import estudianteImg from '../assets/estudiante.jpg';
 import docenteImg from '../assets/docente.jpg';
 import adiSaludando from '../assets/adi_saludando.svg';
 
+import { supabase } from '../lib/supabaseClient';
+import { obtenerPerfilUsuario } from '../features/auth/authService';
+
+const DESTINO_POR_ROL = {
+  ESTUDIANTE: '/seleccionGrado',
+  DOCENTE: '/panelDocente',
+  ADMINISTRADOR: '/panelAdmin',
+  AUDITOR: '/auditoria',
+};
+
 
 export default function SeleccionAcceso() {
 
@@ -13,6 +23,69 @@ export default function SeleccionAcceso() {
   const location = useLocation();
 
   const [menuAbierto, setMenuAbierto] = useState(false);
+
+
+  /* ======================================================
+     VERIFICAR SESIÓN ACTIVA PARA EVITAR VOLVER ATRÁS
+  ====================================================== */
+
+  useEffect(() => {
+
+    const verificarSesion = async () => {
+
+      try {
+
+        const {
+          data: { user }
+        } = await supabase.auth.getUser();
+
+
+        if (user) {
+
+          const {
+            data: perfil
+          } = await obtenerPerfilUsuario(
+            user.id
+          );
+
+
+          if (
+            perfil &&
+            perfil.activo !== false
+          ) {
+
+            const destino =
+              DESTINO_POR_ROL[
+                perfil.tipousuario
+              ] || '/seleccionGrado';
+
+
+            navigate(
+              destino,
+              {
+                replace: true
+              }
+            );
+
+          }
+
+        }
+
+      } catch (err) {
+
+        console.error(
+          'Error verificando sesión en selección de acceso:',
+          err
+        );
+
+      }
+
+    };
+
+
+    verificarSesion();
+
+  }, [navigate]);
 
 
   /* ======================================================
