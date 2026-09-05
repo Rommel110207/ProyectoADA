@@ -27,6 +27,10 @@ import {
   normalizarGrado
 } from '../utils/grados';
 
+import {
+  normalizarIdJuego
+} from '../features/games/registroJuegos';
+
 
 export default function RutaAprendizaje() {
 
@@ -678,9 +682,7 @@ export default function RutaAprendizaje() {
 
     setMenuAbierto(false);
 
-    navigate(
-      '/seleccionAcceso'
-    );
+    setVista('general');
 
   };
 
@@ -749,25 +751,37 @@ export default function RutaAprendizaje() {
     juego
   ) => {
 
-    /*
-      Si tus minijuegos usan una ruta diferente,
-      cambia únicamente esta línea.
-    */
-
-    const destino =
-      juego.ruta ||
-      juego.url ||
-      `/minijuego/${juego.idminijuego}`;
-
+    const juegoId =
+      normalizarIdJuego(
+        juego.rutajuego ||
+        juego.ruta ||
+        juego.titulo ||
+        String(juego.idminijuego)
+      );
 
     navigate(
-      destino,
+      `/juegos/${grado}/${juegoId}`,
       {
         state: {
-          juego,
-          grado,
+          idMinijuego:
+            juego.idminijuego,
+
+          tipomecanica:
+            juego.tipomecanica,
+
+          tituloMinijuego:
+            juego.titulo ||
+            juego.nombre,
+
+          puntosRecompensa:
+            juego.puntosrecompensa,
+
           idUnidad:
-            juego.idunidad
+            juego.idunidad,
+
+          grado,
+
+          juego
         }
       }
     );
