@@ -320,25 +320,6 @@ export default function SopaDeLetras({
   const totalPalabras = juego.ubicaciones.length;
   const progresoTexto = `${encontradas.length}/${totalPalabras} palabras`;
 
-  const obtenerEstiloTrazo = (celdas, color) => {
-    if (celdas.length < 2) return null;
-    const inicio = celdas[0];
-    const fin = celdas[celdas.length - 1];
-    const dx = fin.col - inicio.col;
-    const dy = fin.fila - inicio.fila;
-    const distancia = Math.hypot(dx, dy) + 1;
-
-    return {
-      left: `${((inicio.col + 0.5) / columnas) * 100}%`,
-      top: `${((inicio.fila + 0.5) / columnas) * 100}%`,
-      width: `${(distancia / columnas) * 100}%`,
-      height: `${68 / columnas}%`,
-      backgroundColor: color,
-      transform: `translateX(-${(0.5 / distancia) * 100}%) translateY(-50%) rotate(${Math.atan2(dy, dx)}rad)`,
-      transformOrigin: 'left center',
-    };
-  };
-
   const marcarSeleccion = useCallback((celdas = seleccionRef.current) => {
     if (celdas.length < 2) {
       setMensajeAyuda('Selecciona la primera y la última letra de una palabra.');
@@ -424,9 +405,11 @@ export default function SopaDeLetras({
     actualizarArrastre(Number(celdaElemento.dataset.fila), Number(celdaElemento.dataset.col));
   };
 
-  const finalizarArrastre = useCallback((event) => {
+  const finalizarArrastre = useCallback(() => {
+    // No se filtra por pointerId: este juego solo maneja un arrastre a la vez,
+    // asi que cualquier señal de "termino" (soltar, cancelar, perder foco)
+    // debe cerrar el arrastre actual sin excepciones.
     if (!arrastrandoRef.current) return;
-    if (event && event.pointerId !== undefined && punteroActivoRef.current !== event.pointerId) return;
     arrastrandoRef.current = false;
     punteroActivoRef.current = null;
     setArrastrando(false);
@@ -443,16 +426,21 @@ export default function SopaDeLetras({
     }
   }, [marcarSeleccion]);
 
-  // Respaldo: si el puntero se suelta o se cancela fuera del componente
-  // (o el navegador nunca dispara el evento ahí), esto igual cierra el
-  // arrastre para que la seleccion no se quede pegada en pantalla.
+  // Respaldo: si el puntero se suelta o se cancela fuera del componente,
+  // o si la ventana pierde el foco a media seleccion (por ejemplo, al soltar
+  // el clic sobre otra app mientras se toma una captura de pantalla), esto
+  // igual cierra el arrastre para que la seleccion no se quede pegada.
   useEffect(() => {
     if (!arrastrando) return undefined;
     window.addEventListener('pointerup', finalizarArrastre);
     window.addEventListener('pointercancel', finalizarArrastre);
+    window.addEventListener('blur', finalizarArrastre);
+    document.addEventListener('visibilitychange', finalizarArrastre);
     return () => {
       window.removeEventListener('pointerup', finalizarArrastre);
       window.removeEventListener('pointercancel', finalizarArrastre);
+      window.removeEventListener('blur', finalizarArrastre);
+      document.removeEventListener('visibilitychange', finalizarArrastre);
     };
   }, [arrastrando, finalizarArrastre]);
 
@@ -537,24 +525,6 @@ export default function SopaDeLetras({
                     gridTemplateRows: `repeat(${juego.grid.length}, minmax(0, 1fr))`,
                   }}
                 >
-                  <div className="pointer-events-none absolute inset-0 z-0">
-                    {juego.ubicaciones
-                      .filter((ubicacion) => encontradas.includes(ubicacion.palabra))
-                      .map((ubicacion) => (
-                        <span
-                          key={ubicacion.palabra}
-                          className="absolute rounded-full opacity-65"
-                          style={obtenerEstiloTrazo(ubicacion.celdas, ubicacion.suave)}
-                        />
-                      ))}
-                    {seleccion.length > 1 && (
-                      <span
-                        className="absolute rounded-full bg-ada-warning/70"
-                        style={obtenerEstiloTrazo(seleccion, '#FDE68A')}
-                      />
-                    )}
-                  </div>
-
                   {juego.grid.map((fila, filaIndice) => (
                     fila.map((letra, colIndice) => {
                       const clave = claveCelda(filaIndice, colIndice);
@@ -563,6 +533,9 @@ export default function SopaDeLetras({
                       const colorTexto = estaSeleccionada
                         ? '#8A5A00'
                         : encontrada?.color || '#202033';
+                      const colorFondo = estaSeleccionada
+                        ? '#FDE68A'
+                        : encontrada?.suave || 'transparent';
 
                       return (
                         <button
@@ -573,8 +546,8 @@ export default function SopaDeLetras({
                           onPointerDown={(event) => iniciarArrastre(event, filaIndice, colIndice)}
                           onPointerUp={finalizarArrastre}
                           onClick={() => manejarClickCelda(filaIndice, colIndice)}
-                          className="relative z-10 flex aspect-square min-h-0 w-full touch-none select-none items-center justify-center rounded-xl bg-transparent text-lg font-black leading-none transition-all hover:bg-ada-purple-disabled/60 focus:outline-none focus:ring-2 focus:ring-ada-purple sm:text-2xl 2xl:text-[28px]"
-                          style={{ color: colorTexto }}
+                          className={`relative z-10 flex aspect-square min-h-0 w-full touch-none select-none items-center justify-center rounded-xl text-lg font-black leading-none transition-colors focus:outline-none focus:ring-2 focus:ring-ada-purple sm:text-2xl 2xl:text-[28px] ${!estaSeleccionada && !encontrada ? 'hover:bg-ada-purple-disabled/60' : ''}`}
+                          style={{ color: colorTexto, backgroundColor: colorFondo }}
                           aria-label={`Letra ${letra}, fila ${filaIndice + 1}, columna ${colIndice + 1}`}
                         >
                           {letra}
