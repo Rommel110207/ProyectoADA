@@ -9,6 +9,7 @@ import ContenidoEducativo from './ContenidoEducativo';
 import GameLayout from '../components/layout/GameLayout';
 import ResultadoActividad from './resultadoActividad';
 import PerfilProgreso from './perfilProgreso';
+import PerfilUsuario from './perfilUsuario';
 import PanelDocente from './panelDocente';
 import PanelAdmin from './panelAdmin';
 import Auditoria from './auditoria';
@@ -48,6 +49,9 @@ export default function AppRouter() {
         />
         <Route path="/perfil" element={<PerfilProgreso />} />
         <Route path="/logros" element={<PerfilProgreso />} />
+        <Route path="/perfil-usuario" element={<PerfilUsuario />} />
+        <Route path="/perfilUsuario" element={<PerfilUsuario />} />
+        <Route path="/configuracion" element={<PerfilUsuario />} />
 
         {/* 4. Vistas Docente, Admin y Auditoría */}
         <Route path="/panelDocente" element={<PanelDocente />} />
