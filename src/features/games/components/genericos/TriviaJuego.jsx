@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../gameService';
+import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../../gameService';
 
 export default function TriviaJuego({ idMinijuego, reactivosBD, onFinalizar }) {
   const [preguntaActual, setPreguntaActual] = useState(0);
