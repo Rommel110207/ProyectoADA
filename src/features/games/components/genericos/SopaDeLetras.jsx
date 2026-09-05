@@ -267,7 +267,11 @@ export default function SopaDeLetras({
   const [mostrarPista, setMostrarPista] = useState(false);
   const [finalizando, setFinalizando] = useState(false);
   const seleccionRef = useRef([]);
+  const arrastrandoRef = useRef(false);
   const arrastreRealRef = useRef(false);
+  const ignorarClickPorArrastreRef = useRef(false);
+  const punteroActivoRef = useRef(null);
+  const gridRef = useRef(null);
 
   const actualizarSeleccion = useCallback((celdas) => {
     seleccionRef.current = celdas;
@@ -348,6 +352,7 @@ export default function SopaDeLetras({
 
     if (!ubicacionEncontrada) {
       setMensajeAyuda('Esa selección no coincide con una palabra pendiente.');
+      actualizarSeleccion([]);
       return false;
     }
 
@@ -363,8 +368,8 @@ export default function SopaDeLetras({
   }, [actualizarSeleccion, encontradas, juego]);
 
   const manejarClickCelda = (fila, col) => {
-    if (arrastreRealRef.current) {
-      arrastreRealRef.current = false;
+    if (ignorarClickPorArrastreRef.current) {
+      ignorarClickPorArrastreRef.current = false;
       return;
     }
 
@@ -383,31 +388,73 @@ export default function SopaDeLetras({
       return;
     }
 
-    actualizarSeleccion(siguiente);
+    marcarSeleccion(siguiente);
   };
 
+  // Pointer Events (no mouse-only): unifica mouse, touch y lapiz para que
+  // arrastrar con el dedo en una tablet/celular funcione igual que con mouse.
   const iniciarArrastre = (event, fila, col) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    punteroActivoRef.current = event.pointerId;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     arrastreRealRef.current = false;
+    ignorarClickPorArrastreRef.current = false;
+    arrastrandoRef.current = true;
     setArrastrando(true);
     setInicioArrastre({ fila, col });
     setMensajeAyuda('');
   };
 
   const actualizarArrastre = (fila, col) => {
-    if (!arrastrando || !inicioArrastre) return;
+    if (!arrastrandoRef.current || !inicioArrastre) return;
     const celdas = obtenerCeldasEntre(inicioArrastre, { fila, col });
     if (!celdas) return;
     if (celdas.length > 1) arrastreRealRef.current = true;
     actualizarSeleccion(celdas);
   };
 
-  const finalizarArrastre = () => {
-    if (!arrastrando) return;
+  // Con el puntero capturado, pointermove sigue disparando sobre el elemento
+  // donde inicio el arrastre (no donde esta el dedo/cursor ahora), asi que
+  // hay que ubicar la celda real bajo el puntero por coordenadas.
+  const manejarMovimientoPuntero = (event) => {
+    if (!arrastrandoRef.current || punteroActivoRef.current !== event.pointerId) return;
+    const elemento = document.elementFromPoint(event.clientX, event.clientY);
+    const celdaElemento = elemento?.closest?.('[data-fila][data-col]');
+    if (!celdaElemento || !gridRef.current?.contains(celdaElemento)) return;
+    actualizarArrastre(Number(celdaElemento.dataset.fila), Number(celdaElemento.dataset.col));
+  };
+
+  const finalizarArrastre = useCallback((event) => {
+    if (!arrastrandoRef.current) return;
+    if (event && event.pointerId !== undefined && punteroActivoRef.current !== event.pointerId) return;
+    arrastrandoRef.current = false;
+    punteroActivoRef.current = null;
     setArrastrando(false);
     setInicioArrastre(null);
-    if (arrastreRealRef.current) marcarSeleccion();
-  };
+    const huboArrastre = arrastreRealRef.current;
+    arrastreRealRef.current = false;
+
+    if (huboArrastre) {
+      ignorarClickPorArrastreRef.current = true;
+      marcarSeleccion();
+      window.setTimeout(() => {
+        ignorarClickPorArrastreRef.current = false;
+      }, 0);
+    }
+  }, [marcarSeleccion]);
+
+  // Respaldo: si el puntero se suelta o se cancela fuera del componente
+  // (o el navegador nunca dispara el evento ahí), esto igual cierra el
+  // arrastre para que la seleccion no se quede pegada en pantalla.
+  useEffect(() => {
+    if (!arrastrando) return undefined;
+    window.addEventListener('pointerup', finalizarArrastre);
+    window.addEventListener('pointercancel', finalizarArrastre);
+    return () => {
+      window.removeEventListener('pointerup', finalizarArrastre);
+      window.removeEventListener('pointercancel', finalizarArrastre);
+    };
+  }, [arrastrando, finalizarArrastre]);
 
   const finalizarJuego = async () => {
     if (!completo) {
@@ -442,11 +489,7 @@ export default function SopaDeLetras({
   }
 
   return (
-    <div
-      className="relative mx-auto w-full max-w-[1480px] space-y-7 overflow-hidden px-1 pb-6"
-      onMouseUp={finalizarArrastre}
-      onMouseLeave={finalizarArrastre}
-    >
+    <div className="relative mx-auto w-full max-w-[1480px] space-y-7 overflow-hidden px-1 pb-6">
       {flashFound && (
         <div className="fixed left-1/2 top-6 z-[60] -translate-x-1/2 rounded-2xl bg-ada-purple px-6 py-3 text-sm font-black text-white shadow-lg">
           Encontraste {flashFound}
@@ -484,9 +527,11 @@ export default function SopaDeLetras({
         <section className="rounded-[28px] bg-white px-4 py-5 shadow-[0_18px_45px_rgba(91,70,224,0.08)] ring-1 ring-purple-100/80 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-8">
             <div className="flex min-w-0 justify-center overflow-x-auto pb-2">
-              <div className="w-full min-w-[360px] max-w-[680px] rounded-[26px] border border-ada-bg-secondary bg-white p-4 shadow-inner sm:min-w-[400px] sm:p-6 xl:p-7">
+              <div className="w-full min-w-[420px] max-w-[720px] rounded-[26px] border border-ada-bg-secondary bg-white p-4 shadow-inner sm:min-w-[460px] sm:p-6 xl:p-7">
                 <div
-                  className="relative grid aspect-square w-full gap-1.5 sm:gap-2"
+                  ref={gridRef}
+                  className="relative grid aspect-square w-full touch-none gap-2 sm:gap-2.5"
+                  onPointerMove={manejarMovimientoPuntero}
                   style={{
                     gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${juego.grid.length}, minmax(0, 1fr))`,
@@ -523,10 +568,12 @@ export default function SopaDeLetras({
                         <button
                           key={clave}
                           type="button"
-                          onMouseDown={(event) => iniciarArrastre(event, filaIndice, colIndice)}
-                          onMouseEnter={() => actualizarArrastre(filaIndice, colIndice)}
+                          data-fila={filaIndice}
+                          data-col={colIndice}
+                          onPointerDown={(event) => iniciarArrastre(event, filaIndice, colIndice)}
+                          onPointerUp={finalizarArrastre}
                           onClick={() => manejarClickCelda(filaIndice, colIndice)}
-                          className="relative z-10 flex aspect-square min-h-0 w-full select-none items-center justify-center rounded-xl bg-transparent text-lg font-black leading-none transition-all hover:bg-ada-purple-disabled/60 focus:outline-none focus:ring-2 focus:ring-ada-purple sm:text-2xl 2xl:text-[28px]"
+                          className="relative z-10 flex aspect-square min-h-0 w-full touch-none select-none items-center justify-center rounded-xl bg-transparent text-lg font-black leading-none transition-all hover:bg-ada-purple-disabled/60 focus:outline-none focus:ring-2 focus:ring-ada-purple sm:text-2xl 2xl:text-[28px]"
                           style={{ color: colorTexto }}
                           aria-label={`Letra ${letra}, fila ${filaIndice + 1}, columna ${colIndice + 1}`}
                         >
@@ -560,6 +607,18 @@ export default function SopaDeLetras({
                   <p className="mb-3 rounded-2xl bg-ada-warning-bg px-4 py-3 text-sm font-bold text-ada-warning-text">
                     {mensajeAyuda}
                   </p>
+                )}
+                {seleccion.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      actualizarSeleccion([]);
+                      setMensajeAyuda('');
+                    }}
+                    className="mb-3 w-full rounded-[18px] border-2 border-ada-bg-secondary px-4 py-3 text-sm font-bold text-ada-text-secondary transition-colors hover:border-ada-purple hover:text-ada-purple"
+                  >
+                    Cancelar selección
+                  </button>
                 )}
                 <button
                   type="button"
