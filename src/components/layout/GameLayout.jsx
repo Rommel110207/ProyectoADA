@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, useOutlet, useParams } from 'react-router-dom';
 import Navbar from './Navbar';
 import adiIdea from '../../assets/adi_idea.svg';
-import { obtenerMinijuegoPorId, obtenerReactivosPorMinijuego } from '../../features/games/gameService';
+import { obtenerMinijuegoPorId, obtenerReactivosPorMinijuego, registrarResultadoMinijuego } from '../../features/games/gameService';
 import { obtenerProgresoEstudiante } from '../../features/progress/progressService';
 import { obtenerUnidadesPorGrado, obtenerMinijuegosPorUnidad } from '../../features/catalog/catalogoService';
 import { obtenerJuegoLegacy, obtenerJuegoPorGrado } from '../../features/games/registroJuegos';
@@ -96,11 +96,20 @@ export default function GameLayout({ children }) {
     cargarDatos();
   }, [idMinijuego, esRutaNueva, gradoActual, location.state]);
 
-  const finalizarJuego = (resultado) => {
-    setPuntosGuardados(resultado.puntos || 0);
+  const finalizarJuego = async (resultado) => {
+    const puntos = resultado.puntos ?? resultado.puntuacion ?? resultado.score ?? 0;
+    setPuntosGuardados(puntos);
     setAprobado(resultado.completado);
     setCompletado(true);
     if (resultado.completado) localStorage.setItem('ada_avance', `Actividad de ${gradoActual} completada`);
+
+    if (idMinijuego) {
+      try {
+        await registrarResultadoMinijuego(idMinijuego, puntos);
+      } catch (err) {
+        console.error('Error al registrar resultado del minijuego en Supabase:', err);
+      }
+    }
   };
 
   const reintentar = () => {
