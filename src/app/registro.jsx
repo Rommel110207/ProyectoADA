@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { registrarUsuario } from '../features/auth/authService';
-import { limpiarNombre, limpiarCorreo, correoValido } from '../utils/sanitizacion';
+import { limpiarNombre, limpiarCorreo, correoValido, traducirError } from '../utils/sanitizacion';
 
 export default function Registro() {
     const navigate = useNavigate();
@@ -39,7 +39,7 @@ export default function Registro() {
         const { error } = await registrarUsuario({ email: correoSeguro, password, nombre: nombreSeguro, tipoSolicitado });
 
         if (error) {
-            setError(error.message);
+            setError(traducirError(error, 'No se pudo completar el registro. Inténtalo de nuevo.'));
             return;
         }
 
