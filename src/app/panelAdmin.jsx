@@ -31,7 +31,8 @@ import {
 import { supabase } from '../lib/supabaseClient';
 
 import {
-  limpiarTexto
+  limpiarTexto,
+  traducirError
 } from '../utils/sanitizacion';
 
 
@@ -566,15 +567,8 @@ export default function PanelAdmin() {
 
     } catch (err) {
 
-      console.error(
-        'Error creando grupo:',
-        err
-      );
-
-
       setErrorGrupo(
-        err?.message ||
-        'No se pudo crear el grupo.'
+        traducirError(err, 'No se pudo crear el grupo.')
       );
 
 
