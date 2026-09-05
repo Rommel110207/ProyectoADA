@@ -42,8 +42,10 @@ export default function AppRouter() {
         <Route path="/miniJuego" element={<GameLayout />} />
         <Route path="/minijuego" element={<GameLayout />} />
         <Route path="/juegos/:grado/:juegoId" element={<GameLayout />} />
-        <Route path="/resultadoActividad" element={<ResultadoActividad />} />
-
+        <Route
+          path="/resultadoActividad"
+          element={<ResultadoActividad />}
+        />
         <Route path="/perfil" element={<PerfilProgreso />} />
         <Route path="/logros" element={<PerfilProgreso />} />
 
