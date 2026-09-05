@@ -17,12 +17,9 @@ import {
 } from '../utils/progresoLocal';
 
 import {
-  obtenerPerfilUsuario
+  obtenerPerfilUsuario,
+  obtenerUsuarioActual
 } from '../features/auth/authService';
-
-import {
-  supabase
-} from '../lib/supabaseClient';
 
 import {
   normalizarGrado
@@ -224,10 +221,10 @@ export default function ResultadoActividad() {
       try {
 
         const {
-          data: { user },
+          user,
           error
         } =
-          await supabase.auth.getUser();
+          await obtenerUsuarioActual();
 
 
         if (error) {

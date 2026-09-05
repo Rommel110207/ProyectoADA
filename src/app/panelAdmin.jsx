@@ -24,6 +24,10 @@ import {
   obtenerGrados
 } from '../features/catalog/catalogoService';
 
+import {
+  obtenerUsuarioActual
+} from '../features/auth/authService';
+
 import { supabase } from '../lib/supabaseClient';
 
 
@@ -141,10 +145,10 @@ export default function PanelAdmin() {
       --------------------------------------------------- */
 
       const {
-        data: { user },
+        user,
         error: errorUsuario
       } =
-        await supabase.auth.getUser();
+        await obtenerUsuarioActual();
 
 
       if (errorUsuario) {

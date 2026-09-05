@@ -13,10 +13,9 @@ import {
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiGuia from '../assets/adi_saludando.svg';
 
-import { supabase } from '../lib/supabaseClient';
-
 import {
-  obtenerPerfilUsuario
+  obtenerPerfilUsuario,
+  obtenerUsuarioActual
 } from '../features/auth/authService';
 
 import {
@@ -221,10 +220,10 @@ export default function ContenidoEducativo() {
         ============================================== */
 
         const {
-          data: { user },
+          user,
           error: authError
         } =
-          await supabase.auth.getUser();
+          await obtenerUsuarioActual();
 
 
         if (authError) {
@@ -232,21 +231,9 @@ export default function ContenidoEducativo() {
         }
 
 
-        if (!user) {
-
-          navigate(
-            '/seleccionAcceso',
-            {
-              replace: true
-            }
-          );
-
-          return;
-
-        }
-
-
-        setUsuarioAuth(user);
+        setUsuarioAuth(
+          user
+        );
 
 
 
@@ -254,15 +241,17 @@ export default function ContenidoEducativo() {
            2. PERFIL
         ============================================== */
 
-        try {
+        if (user) {
 
-          const {
-            data: perfilData,
-            error: perfilError
-          } =
-            await obtenerPerfilUsuario(
-              user.id
-            );
+          try {
+
+            const {
+              data: perfilData,
+              error: perfilError
+            } =
+              await obtenerPerfilUsuario(
+                user.id
+              );
 
 
           if (!perfilError) {
@@ -273,12 +262,14 @@ export default function ContenidoEducativo() {
 
           }
 
-        } catch (perfilErr) {
+          } catch (perfilErr) {
 
-          console.error(
-            'Error cargando perfil:',
-            perfilErr
-          );
+            console.error(
+              'Error cargando perfil:',
+              perfilErr
+            );
+
+          }
 
         }
 
@@ -441,7 +432,9 @@ export default function ContenidoEducativo() {
         ============================================== */
 
         const progresoUsuario =
-          await obtenerProgresoEstudiante();
+          user
+            ? await obtenerProgresoEstudiante()
+            : [];
 
 
         setProgreso(

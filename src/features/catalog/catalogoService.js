@@ -54,7 +54,7 @@ export const obtenerUnidadPorId = async (idUnidad) => {
         .from('unidad')
         .select('idunidad, titulo, orden')
         .eq('idunidad', idUnidad)
-        .single();
+        .maybeSingle();
 
     if (error) throw error;
     return data;

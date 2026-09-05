@@ -5,9 +5,7 @@ import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiIdea from '../assets/adi_idea.svg';
 
 import { obtenerGrados } from '../features/catalog/catalogoService';
-import { obtenerPerfilUsuario } from '../features/auth/authService';
-
-import { supabase } from '../lib/supabaseClient';
+import { obtenerPerfilUsuario, obtenerUsuarioActual } from '../features/auth/authService';
 import { normalizarGrado } from '../utils/grados';
 
 
@@ -138,10 +136,10 @@ export default function SeleccionGrado() {
         try {
 
           const {
-            data: { user },
+            user,
             error: authError
           } =
-            await supabase.auth.getUser();
+            await obtenerUsuarioActual();
 
 
           if (authError) {
@@ -151,11 +149,12 @@ export default function SeleccionGrado() {
 
           if (!user) {
 
-            navigate(
-              '/seleccionAcceso',
-              {
-                replace: true
-              }
+            setNombreUsuario(
+              'Usuario'
+            );
+
+            setFotoPerfil(
+              ''
             );
 
             return;

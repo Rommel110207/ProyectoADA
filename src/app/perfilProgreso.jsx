@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 
-import { supabase } from '../lib/supabaseClient';
-
 import {
-  obtenerPerfilUsuario
+  obtenerPerfilUsuario,
+  obtenerUsuarioActual
 } from '../features/auth/authService';
 
 import {
@@ -70,10 +69,10 @@ export default function PerfilProgreso() {
         ============================================== */
 
         const {
-          data: { user },
+          user,
           error: authError
         } =
-          await supabase.auth.getUser();
+          await obtenerUsuarioActual();
 
 
         if (authError) {

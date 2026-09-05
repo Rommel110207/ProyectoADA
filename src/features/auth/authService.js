@@ -2,6 +2,26 @@
 //trae la instancia de supabase para poder usarla en este archivo
 import { supabase } from "../../lib/supabaseClient";
 
+export function esErrorSesionAusente(error) {
+    return (
+        error?.name === 'AuthSessionMissingError' ||
+        error?.message === 'Auth session missing!'
+    );
+}
+
+export async function obtenerUsuarioActual() {
+    const { data, error } = await supabase.auth.getUser();
+
+    if (esErrorSesionAusente(error)) {
+        return { user: null, error: null };
+    }
+
+    return {
+        user: data?.user || null,
+        error
+    };
+}
+
 
 // Función para registrar un nuevo usuario en Supabase
 export async function registrarUsuario({ email, password, nombre, tipoSolicitado }) {

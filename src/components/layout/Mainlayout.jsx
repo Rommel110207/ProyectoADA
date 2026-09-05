@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logoHorizontal from '../../assets/logo-ada-horizontal.svg';
 import { supabase } from '../../lib/supabaseClient';
-import { obtenerPerfilUsuario } from '../../features/auth/authService';
+import { obtenerPerfilUsuario, obtenerUsuarioActual } from '../../features/auth/authService';
 
 export default function MainLayout({ children }) {
   const location = useLocation();
@@ -12,7 +12,15 @@ export default function MainLayout({ children }) {
   useEffect(() => {
     async function cargarPerfil() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { user, error } = await obtenerUsuarioActual();
+
+        if (error) throw error;
+
+        if (!user) {
+          setUsuario({ nombre: 'Estudiante', tipo: '' });
+          return;
+        }
+
         if (user) {
           const { data: perfil } = await obtenerPerfilUsuario(user.id);
           const nombreReal = perfil?.nombre 

@@ -15,6 +15,10 @@ import {
   obtenerEstudiantesGrupoDocente
 } from '../features/teacher/docenteService';
 
+import {
+  obtenerUsuarioActual
+} from '../features/auth/authService';
+
 
 export default function PanelDocente() {
 
@@ -53,9 +57,9 @@ export default function PanelDocente() {
     try {
 
       const {
-        data: { user },
+        user,
         error: errorUsuario
-      } = await supabase.auth.getUser();
+      } = await obtenerUsuarioActual();
 
       if (errorUsuario) {
         throw errorUsuario;

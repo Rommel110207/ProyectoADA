@@ -8,10 +8,9 @@ import {
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiSaludando from '../assets/adi_saludando.svg';
 
-import { supabase } from '../lib/supabaseClient';
-
 import {
-  obtenerPerfilUsuario
+  obtenerPerfilUsuario,
+  obtenerUsuarioActual
 } from '../features/auth/authService';
 
 import {
@@ -116,10 +115,10 @@ export default function RutaAprendizaje() {
         ============================================== */
 
         const {
-          data: { user },
+          user,
           error: authError
         } =
-          await supabase.auth.getUser();
+          await obtenerUsuarioActual();
 
 
         if (authError) {
@@ -127,21 +126,9 @@ export default function RutaAprendizaje() {
         }
 
 
-        if (!user) {
-
-          navigate(
-            '/seleccionAcceso',
-            {
-              replace: true
-            }
-          );
-
-          return;
-
-        }
-
-
-        setUsuarioAuth(user);
+        setUsuarioAuth(
+          user
+        );
 
 
 
@@ -149,17 +136,21 @@ export default function RutaAprendizaje() {
            PERFIL
         ============================================== */
 
-        const {
-          data: perfilData,
-          error: perfilError
-        } =
-          await obtenerPerfilUsuario(
-            user.id
-          );
+        if (user) {
+
+          const {
+            data: perfilData,
+            error: perfilError
+          } =
+            await obtenerPerfilUsuario(
+              user.id
+            );
 
 
-        if (!perfilError) {
-          setPerfil(perfilData);
+          if (!perfilError) {
+            setPerfil(perfilData);
+          }
+
         }
 
 
@@ -219,7 +210,9 @@ export default function RutaAprendizaje() {
         ============================================== */
 
         const progresoUsuario =
-          await obtenerProgresoEstudiante();
+          user
+            ? await obtenerProgresoEstudiante()
+            : [];
 
 
         const progresoSeguro =

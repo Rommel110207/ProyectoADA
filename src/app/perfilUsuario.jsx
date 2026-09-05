@@ -10,6 +10,10 @@ import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 
 import { supabase } from '../lib/supabaseClient';
 
+import {
+  obtenerUsuarioActual
+} from '../features/auth/authService';
+
 
 /* ======================================================
    CONFIGURACIÓN
@@ -91,10 +95,10 @@ export default function PerfilUsuario() {
 
 
           const {
-            data: { user },
+            user,
             error: authError
           } =
-            await supabase.auth.getUser();
+            await obtenerUsuarioActual();
 
 
           if (authError) {

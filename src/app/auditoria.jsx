@@ -15,6 +15,10 @@ import {
   obtenerEventosAuditoria
 } from '../features/admin/adminService';
 
+import {
+  obtenerUsuarioActual
+} from '../features/auth/authService';
+
 import { supabase } from '../lib/supabaseClient';
 
 
@@ -110,10 +114,10 @@ export default function Auditoria() {
       --------------------------------------------------- */
 
       const {
-        data: { user },
+        user,
         error: errorUsuario
       } =
-        await supabase.auth.getUser();
+        await obtenerUsuarioActual();
 
 
       if (errorUsuario) {
