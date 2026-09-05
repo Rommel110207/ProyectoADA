@@ -68,7 +68,8 @@ export default function ClasificarConceptos({ idMinijuego, reactivosBD, onFinali
         onFinalizar({
           puntos,
           completado: res?.completado,
-          insignia: res?.completado ? (res?.nombre_insignia || null) : null,
+          insignia: res?.insignia_otorgada ? (res?.nombre_insignia || null) : null,
+          primeraVez: res?.primera_vez ?? true,
           yaRegistrado: true,
         });
       }

@@ -162,7 +162,8 @@ export default function ColorearIgualdad({ idMinijuego, onFinalizar }) {
       onFinalizar?.({
         puntos,
         completado: resultado?.completado ?? true,
-        insignia: resultado?.completado ? (resultado?.nombre_insignia || null) : null,
+        insignia: resultado?.insignia_otorgada ? (resultado?.nombre_insignia || null) : null,
+        primeraVez: resultado?.primera_vez ?? true,
         yaRegistrado: true,
       });
     } catch (err) {

@@ -12,6 +12,13 @@ function EstadoJuego({ children }) {
   return children;
 }
 
+const FRASES_REPETICION = [
+  '¡Qué bien que sigues practicando! Repetir te ayuda a recordar mejor.',
+  'Ya dominas esta actividad — cada repaso refuerza lo aprendido.',
+  'Practicar de nuevo es una excelente forma de aprender. ¡Sigue así!',
+  'La constancia es parte de aprender. ¡Buen trabajo repasando!',
+];
+
 const TOTAL_UNIDADES_ESPERADAS_POR_GRADO = {
   '4to': 5,
   '5to': 5,
@@ -40,6 +47,8 @@ export default function GameLayout({ children }) {
   const [error, setError] = useState('');
   const [completado, setCompletado] = useState(false);
   const [aprobado, setAprobado] = useState(null);
+  const [esPrimeraVez, setEsPrimeraVez] = useState(true);
+  const [fraseRepeticion, setFraseRepeticion] = useState('');
   const [puntosGuardados, setPuntosGuardados] = useState(0);
   const [intento, setIntento] = useState(0);
   const [progreso, setProgreso] = useState(0);
@@ -111,20 +120,27 @@ export default function GameLayout({ children }) {
 
   const finalizarJuego = async (resultado) => {
     const puntos = resultado.puntos ?? resultado.puntuacion ?? resultado.score ?? 0;
-    setPuntosGuardados(puntos);
-    setAprobado(resultado.completado);
-    setCompletado(true);
-    if (resultado.completado) localStorage.setItem('ada_avance', `Actividad de ${gradoActual} completada`);
+    let primeraVez = resultado.primeraVez ?? true;
 
     // Algunos juegos (los conectados a reactivos reales) ya llaman a esta RPC
     // ellos mismos y avisan con `yaRegistrado`; evita registrar el resultado dos veces.
     if (idMinijuego && !resultado.yaRegistrado) {
       try {
-        await registrarResultadoMinijuego(idMinijuego, puntos);
+        const res = await registrarResultadoMinijuego(idMinijuego, puntos);
+        primeraVez = res?.primera_vez ?? true;
       } catch (err) {
         console.error('Error al registrar resultado del minijuego en Supabase:', err);
       }
     }
+
+    setPuntosGuardados(puntos);
+    setAprobado(resultado.completado);
+    setEsPrimeraVez(primeraVez);
+    if (!primeraVez) {
+      setFraseRepeticion(FRASES_REPETICION[Math.floor(Math.random() * FRASES_REPETICION.length)]);
+    }
+    setCompletado(true);
+    if (resultado.completado) localStorage.setItem('ada_avance', `Actividad de ${gradoActual} completada`);
   };
 
   const reintentar = () => {
@@ -189,13 +205,22 @@ export default function GameLayout({ children }) {
           <div className={usaPantallaCompleta && !completado ? '' : 'rounded-2xl border border-gray-100 bg-white p-6 shadow-sm'}>
             {completado ? (
               <EstadoJuego>
-                <div className="py-8 text-center">
-                  <span className="mb-4 block text-5xl">{aprobado ? 'Completado' : 'Reintenta'}</span>
-                  <h2 className="text-3xl font-bold">{aprobado ? 'Excelente trabajo' : 'Casi lo logras'}</h2>
-                  <p className="mx-auto mt-2 max-w-md text-gray-500">{aprobado ? 'Actividad superada con éxito.' : `Obtuviste ${puntosGuardados} puntos. Necesitas al menos el 60% para completar la actividad.`}</p>
-                  <p className="my-6 text-2xl font-bold text-[#F59E0B]">+{puntosGuardados} pts</p>
-                  <button onClick={aprobado ? () => navigate(`/ruta-aprendizaje/${gradoActual}`) : reintentar} className="rounded-xl bg-[#5B46E0] px-6 py-3 font-bold text-white hover:bg-[#4A36C4]">{aprobado ? 'Volver a la ruta' : 'Reintentar'}</button>
-                </div>
+                {aprobado && !esPrimeraVez ? (
+                  <div className="py-8 text-center">
+                    <img src={adiIdea} alt="Adi" className="mx-auto mb-4 h-24" />
+                    <h2 className="text-3xl font-bold">¡Ya dominas esta actividad!</h2>
+                    <p className="mx-auto mt-2 max-w-md text-gray-500">{fraseRepeticion}</p>
+                    <button onClick={() => navigate(`/ruta-aprendizaje/${gradoActual}`)} className="mt-6 rounded-xl bg-[#5B46E0] px-6 py-3 font-bold text-white hover:bg-[#4A36C4]">Volver a la ruta</button>
+                  </div>
+                ) : (
+                  <div className="py-8 text-center">
+                    <span className="mb-4 block text-5xl">{aprobado ? 'Completado' : 'Reintenta'}</span>
+                    <h2 className="text-3xl font-bold">{aprobado ? 'Excelente trabajo' : 'Casi lo logras'}</h2>
+                    <p className="mx-auto mt-2 max-w-md text-gray-500">{aprobado ? 'Actividad superada con éxito.' : `Obtuviste ${puntosGuardados} puntos. Necesitas al menos el 60% para completar la actividad.`}</p>
+                    <p className="my-6 text-2xl font-bold text-[#F59E0B]">+{puntosGuardados} pts</p>
+                    <button onClick={aprobado ? () => navigate(`/ruta-aprendizaje/${gradoActual}`) : reintentar} className="rounded-xl bg-[#5B46E0] px-6 py-3 font-bold text-white hover:bg-[#4A36C4]">{aprobado ? 'Volver a la ruta' : 'Reintentar'}</button>
+                  </div>
+                )}
               </EstadoJuego>
             ) : <EstadoJuego>{contenidoJuego}</EstadoJuego>}
           </div>

@@ -461,7 +461,8 @@ export default function SopaDeLetras({
       onFinalizar?.({
         puntos: puntajeActual,
         completado: res?.completado ?? true,
-        insignia: res?.completado ? (res?.nombre_insignia || null) : null,
+        insignia: res?.insignia_otorgada ? (res?.nombre_insignia || null) : null,
+        primeraVez: res?.primera_vez ?? true,
         yaRegistrado: true,
       });
     } catch (error) {
