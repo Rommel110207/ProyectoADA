@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { obtenerOpcionesReactivo, registrarResultadoMinijuego, responderReactivo } from '../gameService';
+import { obtenerOpcionesReactivo, registrarResultadoMinijuego, responderReactivo } from '../../gameService';
 
 const obtenerTextoReactivo = (reactivo) => (
   reactivo?.textopregunta ||
@@ -102,6 +102,7 @@ export default function AdivinaQuien({ idMinijuego, reactivosBD, onFinalizar }) 
           puntos,
           completado: res?.completado,
           insignia: res?.completado ? (res?.nombre_insignia || null) : null,
+          yaRegistrado: true,
         });
       }
     } catch (error) {

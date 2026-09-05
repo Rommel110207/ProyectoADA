@@ -12,6 +12,18 @@ function EstadoJuego({ children }) {
   return children;
 }
 
+const TOTAL_UNIDADES_ESPERADAS_POR_GRADO = {
+  '4to': 5,
+  '5to': 5,
+  '6to': 5,
+};
+
+const obtenerTotalUnidadesParaProgreso = (grado, unidadesDelGrado) => {
+  const totalDesdeBD = unidadesDelGrado.length;
+  const totalEsperado = TOTAL_UNIDADES_ESPERADAS_POR_GRADO[grado] || totalDesdeBD;
+  return Math.max(totalDesdeBD, totalEsperado);
+};
+
 export default function GameLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,8 +69,8 @@ export default function GameLayout({ children }) {
         setMinijuegoBD(minijuego);
         setReactivos(reactivosBD);
 
-        // El progreso general se calcula contra todas las unidades del grado.
-        // No usamos avance.length porque progresoestudiante solo guarda juegos ya intentados.
+        // El progreso general es por unidades del grado, no por el minijuego abierto.
+        // Si la BD/RLS devuelve una lista parcial, usamos el total esperado para evitar 1/1 = 100%.
         const minijuegosPorUnidad = await Promise.all(
           unidadesDelGrado.map((unidad) => obtenerMinijuegosPorUnidad(unidad.idunidad))
         );
@@ -69,7 +81,8 @@ export default function GameLayout({ children }) {
           const minijuegos = minijuegosPorUnidad[indice] || [];
           return minijuegos.length > 0 && minijuegos.every((juego) => idsCompletados.has(juego.idminijuego));
         }).length;
-        setProgreso(unidadesDelGrado.length ? Math.round((unidadesCompletadas / unidadesDelGrado.length) * 100) : 0);
+        const totalUnidadesParaProgreso = obtenerTotalUnidadesParaProgreso(gradoActual, unidadesDelGrado);
+        setProgreso(totalUnidadesParaProgreso ? Math.min(100, Math.round((unidadesCompletadas / totalUnidadesParaProgreso) * 100)) : 0);
 
         if (location.state?.tipomecanica || minijuego?.tipomecanica) {
           setTipomecanica(location.state?.tipomecanica || minijuego.tipomecanica);
@@ -103,7 +116,9 @@ export default function GameLayout({ children }) {
     setCompletado(true);
     if (resultado.completado) localStorage.setItem('ada_avance', `Actividad de ${gradoActual} completada`);
 
-    if (idMinijuego) {
+    // Algunos juegos (los conectados a reactivos reales) ya llaman a esta RPC
+    // ellos mismos y avisan con `yaRegistrado`; evita registrar el resultado dos veces.
+    if (idMinijuego && !resultado.yaRegistrado) {
       try {
         await registrarResultadoMinijuego(idMinijuego, puntos);
       } catch (err) {
@@ -137,8 +152,21 @@ export default function GameLayout({ children }) {
       minijuegoBD?.tipomecanica || tipomecanica,
       minijuegoBD?.titulo || location.state?.tituloMinijuego || juegoId
     );
+  const tituloActividad = minijuegoBD?.titulo || location.state?.tituloMinijuego || ComponenteJuego?.titulo || juegoId || 'Minijuego';
+  const descripcionActividad = ComponenteJuego?.descripcion;
+  const usaPantallaCompleta = Boolean(ComponenteJuego?.pantallaCompleta);
   const contenidoJuego = children || outlet || (
-    ComponenteJuego ? <ComponenteJuego key={intento} idMinijuego={idMinijuego} reactivosBD={reactivos} onFinalizar={finalizarJuego} /> : (
+    ComponenteJuego ? (
+      <ComponenteJuego
+        key={intento}
+        grado={gradoActual}
+        idMinijuego={idMinijuego}
+        reactivosBD={reactivos}
+        tituloActividad={tituloActividad}
+        descripcionActividad={descripcionActividad}
+        onFinalizar={finalizarJuego}
+      />
+    ) : (
       <div className="py-10 text-center"><h2 className="text-2xl font-bold">Juego no encontrado</h2><p className="mt-2 text-gray-500">La actividad no pertenece al grado seleccionado.</p></div>
     )
   );
@@ -146,16 +174,19 @@ export default function GameLayout({ children }) {
   return (
     <div className="game-layout min-h-screen bg-[#F8F9FD] text-gray-900">
       <Navbar />
-      <main className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 bg-[#F8F9FD] min-h-screen mx-auto w-full max-w-7xl">
-        <section className="lg:col-span-8">
-          <div className="mb-4 flex items-center justify-between">
+      <main className={usaPantallaCompleta ? 'mx-auto min-h-screen w-full max-w-[1500px] bg-[#F8F9FD] p-4 sm:p-6 lg:p-8' : 'grid min-h-screen w-full max-w-7xl grid-cols-1 gap-6 bg-[#F8F9FD] p-6 lg:grid-cols-12 mx-auto'}>
+        <section className={usaPantallaCompleta ? 'w-full' : 'lg:col-span-8'}>
+          {!usaPantallaCompleta && (
+            <div className="mb-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#5B46E0]">Actividad · {gradoActual}</p>
-              <h1 className="mt-1 text-2xl font-bold">{minijuegoBD?.titulo || location.state?.tituloMinijuego || juegoId || 'Minijuego'}</h1>
+              <h1 className="mt-1 text-2xl font-bold">{tituloActividad}</h1>
+              {descripcionActividad && <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">{descripcionActividad}</p>}
             </div>
             <button onClick={() => navigate(-1)} className="text-sm font-bold text-gray-500 hover:text-[#5B46E0]">Salir</button>
-          </div>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            </div>
+          )}
+          <div className={usaPantallaCompleta && !completado ? '' : 'rounded-2xl border border-gray-100 bg-white p-6 shadow-sm'}>
             {completado ? (
               <EstadoJuego>
                 <div className="py-8 text-center">
@@ -170,7 +201,8 @@ export default function GameLayout({ children }) {
           </div>
         </section>
 
-        <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24 lg:h-fit">
+        {!usaPantallaCompleta && (
+          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24 lg:h-fit">
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Progreso general</h2><strong className="text-[#5B46E0]">{progreso}%</strong></div>
             <div className="h-3 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#5B46E0] transition-all" style={{ width: `${progreso}%` }} /></div>
@@ -184,7 +216,8 @@ export default function GameLayout({ children }) {
             <button onClick={() => setMostrarPista((visible) => !visible)} className="mt-2 bg-[#5B46E0] hover:bg-[#4A36C4] text-white font-semibold rounded-xl px-6 py-3 transition-colors">Ver pista</button>
             {mostrarPista && <p className="mt-3 text-sm font-medium text-[#4A36C4]">Busca la opción que respeta los derechos y el diálogo.</p>}
           </div>
-        </aside>
+          </aside>
+        )}
       </main>
     </div>
   );

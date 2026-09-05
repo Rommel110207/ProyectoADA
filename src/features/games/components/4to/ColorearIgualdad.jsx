@@ -1,178 +1,303 @@
-import React, { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import escenaColorear from '../../../../assets/games/colorear-igualdad-lineas.svg';
+import { obtenerMinijuegoPorId, registrarResultadoMinijuego } from '../../gameService';
+
+const ANCHO_DIBUJO = 2134;
+const ALTO_DIBUJO = 1599;
+const UMBRAL_PINTADO = 20; // % minimo del lienzo pintado para habilitar "Terminar dibujo"
+const PUNTOS_POR_DEFECTO = 50;
+const MAX_HISTORIAL = 15;
+const LADO_MUESTRA = 120; // lienzo reducido para estimar el % pintado sin recorrer cada pixel
 
 const COLORES = [
-  { nombre: 'Violeta ADA', valor: '#5B46E0' },
-  { nombre: 'Azul', valor: '#3B82F6' },
-  { nombre: 'Verde', valor: '#10B981' },
-  { nombre: 'Amarillo', valor: '#F59E0B' },
-  { nombre: 'Rosa', valor: '#EC4899' },
-  { nombre: 'Borrador', valor: '#FFFFFF' },
+  '#5B2DBD',
+  '#7C4FFF',
+  '#18AFA5',
+  '#FFC857',
+  '#FF6B8A',
+  '#4BA3FF',
+  '#63C174',
+  '#FF914D',
+  '#8B5E3C',
+  '#202033',
 ];
 
-const ZONAS = [
-  'sol',
-  'nube',
-  'camiseta-izquierda',
-  'camiseta-derecha',
-  'pantalon-izquierdo',
-  'pantalon-derecho',
-  'corazon',
-  'cometa',
+const TAMANOS_PINCEL = [
+  { id: 'pequeno', etiqueta: 'Pequeño', valor: 26 },
+  { id: 'mediano', etiqueta: 'Mediano', valor: 54 },
+  { id: 'grande', etiqueta: 'Grande', valor: 100 },
 ];
 
-const COLOR_BASE = '#FFFFFF';
+export default function ColorearIgualdad({ idMinijuego, onFinalizar }) {
+  const canvasRef = useRef(null);
+  const dibujandoRef = useRef(false);
+  const ultimaPosicionRef = useRef(null);
+  const historialRef = useRef([]);
 
-export default function ColorearIgualdad({ onFinalizar }) {
-  const [colorSeleccionado, setColorSeleccionado] = useState('#5B46E0');
+  const [minijuego, setMinijuego] = useState(null);
+  const [colorSeleccionado, setColorSeleccionado] = useState(COLORES[0]);
   const [herramienta, setHerramienta] = useState('pincel');
-  const [zonasColoreadas, setZonasColoreadas] = useState({});
+  const [tamanoPincel, setTamanoPincel] = useState(TAMANOS_PINCEL[1].valor);
+  const [porcentajePintado, setPorcentajePintado] = useState(0);
+  const [puedeDeshacer, setPuedeDeshacer] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
 
-  const colorActivo = herramienta === 'borrador' ? COLOR_BASE : colorSeleccionado;
-  const zonasPintadas = ZONAS.filter((zona) => zonasColoreadas[zona] && zonasColoreadas[zona] !== COLOR_BASE).length;
-  const progreso = Math.round((zonasPintadas / ZONAS.length) * 100);
+  useEffect(() => {
+    if (!idMinijuego) return;
+    obtenerMinijuegoPorId(idMinijuego).then(setMinijuego).catch(() => {});
+  }, [idMinijuego]);
 
-  const pintarZona = (zona) => {
-    setZonasColoreadas((actuales) => ({ ...actuales, [zona]: colorActivo }));
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    canvas.width = ANCHO_DIBUJO;
+    canvas.height = ALTO_DIBUJO;
+  }, []);
+
+  const obtenerPosicion = (evento) => {
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (evento.clientX - rect.left) * (canvas.width / rect.width),
+      y: (evento.clientY - rect.top) * (canvas.height / rect.height),
+    };
   };
 
-  const finalizarActividad = () => {
-    onFinalizar?.({
-      puntos: zonasPintadas * 10,
-      completado: zonasPintadas === ZONAS.length,
-    });
+  const trazarSegmento = (desde, hasta) => {
+    const ctx = canvasRef.current.getContext('2d');
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = tamanoPincel;
+    ctx.globalCompositeOperation = herramienta === 'borrador' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = colorSeleccionado;
+    ctx.beginPath();
+    ctx.moveTo(desde.x, desde.y);
+    // Un desplazamiento minimo garantiza que un simple toque tambien pinte un punto.
+    ctx.lineTo(hasta.x + 0.01, hasta.y + 0.01);
+    ctx.stroke();
   };
 
-  const relleno = (zona) => zonasColoreadas[zona] || COLOR_BASE;
-  const estiloZona = {
-    cursor: 'pointer',
-    stroke: '#202033',
-    strokeWidth: 3,
-    strokeLinejoin: 'round',
-    transition: 'fill 180ms ease',
+  const calcularPorcentajePintado = useCallback(() => {
+    const muestra = document.createElement('canvas');
+    muestra.width = LADO_MUESTRA;
+    muestra.height = LADO_MUESTRA;
+    const ctxMuestra = muestra.getContext('2d');
+    ctxMuestra.drawImage(canvasRef.current, 0, 0, LADO_MUESTRA, LADO_MUESTRA);
+    const { data } = ctxMuestra.getImageData(0, 0, LADO_MUESTRA, LADO_MUESTRA);
+
+    let pintados = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 10) pintados += 1;
+    }
+    const porcentaje = Math.min(100, Math.round((pintados / (LADO_MUESTRA * LADO_MUESTRA)) * 100));
+    setPorcentajePintado(porcentaje);
+  }, []);
+
+  const guardarEnHistorial = () => {
+    historialRef.current.push(canvasRef.current.toDataURL());
+    if (historialRef.current.length > MAX_HISTORIAL) historialRef.current.shift();
+    setPuedeDeshacer(true);
+  };
+
+  const iniciarTrazo = (evento) => {
+    evento.preventDefault();
+    canvasRef.current.setPointerCapture?.(evento.pointerId);
+    guardarEnHistorial();
+    dibujandoRef.current = true;
+    const posicion = obtenerPosicion(evento);
+    ultimaPosicionRef.current = posicion;
+    trazarSegmento(posicion, posicion);
+  };
+
+  const moverTrazo = (evento) => {
+    if (!dibujandoRef.current) return;
+    const posicion = obtenerPosicion(evento);
+    trazarSegmento(ultimaPosicionRef.current, posicion);
+    ultimaPosicionRef.current = posicion;
+  };
+
+  const terminarTrazo = () => {
+    if (!dibujandoRef.current) return;
+    dibujandoRef.current = false;
+    calcularPorcentajePintado();
+  };
+
+  const deshacer = () => {
+    if (historialRef.current.length === 0) return;
+    const anterior = historialRef.current.pop();
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const imagen = new Image();
+    imagen.onload = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(imagen, 0, 0);
+      calcularPorcentajePintado();
+    };
+    imagen.src = anterior;
+    setPuedeDeshacer(historialRef.current.length > 0);
+  };
+
+  const reiniciar = () => {
+    const canvas = canvasRef.current;
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    historialRef.current = [];
+    setPuedeDeshacer(false);
+    setPorcentajePintado(0);
+  };
+
+  const actividadLista = porcentajePintado >= UMBRAL_PINTADO;
+
+  const finalizarActividad = async () => {
+    if (guardando || !actividadLista) return;
+    setGuardando(true);
+    setError('');
+    const puntos = Number(minijuego?.puntosrecompensa) || PUNTOS_POR_DEFECTO;
+
+    try {
+      // La actividad es de participacion libre, sin respuesta correcta: el
+      // cliente solo decide CUANDO habilitar el boton (umbral pintado).
+      // Si hubo insignia y el resultado quedo "completado" lo decide el
+      // servidor, nunca este componente.
+      const resultado = idMinijuego ? await registrarResultadoMinijuego(idMinijuego, puntos) : null;
+      onFinalizar?.({
+        puntos,
+        completado: resultado?.completado ?? true,
+        insignia: resultado?.completado ? (resultado?.nombre_insignia || null) : null,
+        yaRegistrado: true,
+      });
+    } catch (err) {
+      console.error('Error guardando Colorea la cultura de paz', err);
+      setError('No se pudo guardar tu dibujo. Intenta de nuevo.');
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
     <div className="w-full space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-normal text-gray-500">Actividad creativa · Igualdad y paz</p>
-          <h2 className="text-2xl font-bold text-gray-800">Pinta la paz</h2>
+          <p className="text-sm font-normal text-gray-500">Actividad creativa · Cultura de paz</p>
+          <h2 className="text-2xl font-bold text-gray-800">Colorea la cultura de paz</h2>
+          <p className="mt-1 text-sm text-gray-500">Dale vida a la escena y representa una convivencia basada en el respeto y el diálogo.</p>
         </div>
-        <div className="text-right text-sm font-semibold text-gray-500">
-          <span className="text-[#5B46E0]">{zonasPintadas}</span>/{ZONAS.length} zonas pintadas
-        </div>
+        <span className="shrink-0 self-start rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-[#5B46E0] sm:self-auto">{porcentajePintado}% pintado</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_240px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_260px]">
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm font-normal text-gray-500">Elige un color y toca cada parte del dibujo.</p>
-            <span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-[#5B46E0]">{progreso}%</span>
-          </div>
-
-          <div className="rounded-2xl bg-purple-50/60 p-3 sm:p-6">
-            <svg
-              viewBox="0 0 700 470"
+          <div
+            className="relative w-full touch-none select-none overflow-hidden rounded-xl border border-purple-100 bg-white"
+            style={{ aspectRatio: `${ANCHO_DIBUJO} / ${ALTO_DIBUJO}` }}
+          >
+            <canvas
+              ref={canvasRef}
               role="img"
-              aria-label="Dibujo para colorear de dos niñas compartiendo un corazón de paz"
-              className="h-auto w-full"
-            >
-              <rect x="8" y="8" width="684" height="454" rx="28" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="4" />
-
-              <g onClick={() => pintarZona('sol')} role="button" tabIndex="0" aria-label="Colorear el sol" onKeyDown={(event) => event.key === 'Enter' && pintarZona('sol')}>
-                <circle cx="110" cy="100" r="42" fill={relleno('sol')} style={estiloZona} />
-                <path d="M110 42v-18M110 176v-18M52 100H34M186 100h-18M69 59 56 46M151 59l13-13M69 141l-13 13M151 141l13 13" fill="none" stroke="#202033" strokeWidth="4" strokeLinecap="round" />
-              </g>
-
-              <g onClick={() => pintarZona('nube')} role="button" tabIndex="0" aria-label="Colorear la nube" onKeyDown={(event) => event.key === 'Enter' && pintarZona('nube')}>
-                <path d="M510 92c0-24 19-43 43-43 18 0 34 11 40 28 6-4 13-6 21-6 22 0 40 18 40 40 0 3 0 6-1 9H484c-3-8-2-17 2-25 5-10 14-17 24-20Z" fill={relleno('nube')} style={estiloZona} />
-              </g>
-
-              <path d="M60 390c115-46 196-28 286-4 106 28 190 35 294-4" fill="none" stroke="#D1D5DB" strokeWidth="5" strokeLinecap="round" />
-
-              <g onClick={() => pintarZona('camiseta-izquierda')} role="button" tabIndex="0" aria-label="Colorear la camiseta izquierda" onKeyDown={(event) => event.key === 'Enter' && pintarZona('camiseta-izquierda')}>
-                <path d="M198 244 157 274l24 43 31-19v92h111v-92l31 19 24-43-41-30-30-17h-73l-36 17Z" fill={relleno('camiseta-izquierda')} style={estiloZona} />
-              </g>
-              <g onClick={() => pintarZona('camiseta-derecha')} role="button" tabIndex="0" aria-label="Colorear la camiseta derecha" onKeyDown={(event) => event.key === 'Enter' && pintarZona('camiseta-derecha')}>
-                <path d="m460 244-41 30 24 43 31-19v92h111v-92l31 19 24-43-41-30-30-17h-73l-36 17Z" fill={relleno('camiseta-derecha')} style={estiloZona} />
-              </g>
-
-              <g onClick={() => pintarZona('pantalon-izquierdo')} role="button" tabIndex="0" aria-label="Colorear el pantalón izquierdo" onKeyDown={(event) => event.key === 'Enter' && pintarZona('pantalon-izquierdo')}>
-                <path d="M213 298h111l8 92-47 1-13-53-13 53h-47l8-93Z" fill={relleno('pantalon-izquierdo')} style={estiloZona} />
-              </g>
-              <g onClick={() => pintarZona('pantalon-derecho')} role="button" tabIndex="0" aria-label="Colorear el pantalón derecho" onKeyDown={(event) => event.key === 'Enter' && pintarZona('pantalon-derecho')}>
-                <path d="M456 298h111l8 92h-47l-13-53-13 53h-47l8-92Z" fill={relleno('pantalon-derecho')} style={estiloZona} />
-              </g>
-
-              <circle cx="268" cy="204" r="35" fill="#FFF" style={{ ...estiloZona, cursor: 'default' }} />
-              <circle cx="512" cy="204" r="35" fill="#FFF" style={{ ...estiloZona, cursor: 'default' }} />
-              <path d="M255 214q13 12 26 0M499 214q13 12 26 0" fill="none" stroke="#202033" strokeWidth="3" strokeLinecap="round" />
-              <circle cx="255" cy="197" r="3" fill="#202033" />
-              <circle cx="281" cy="197" r="3" fill="#202033" />
-              <circle cx="499" cy="197" r="3" fill="#202033" />
-              <circle cx="525" cy="197" r="3" fill="#202033" />
-
-              <g onClick={() => pintarZona('corazon')} role="button" tabIndex="0" aria-label="Colorear el corazón de la paz" onKeyDown={(event) => event.key === 'Enter' && pintarZona('corazon')}>
-                <path d="M350 180c-24-34-78 1 0 71 78-70 24-105 0-71Z" fill={relleno('corazon')} style={estiloZona} />
-              </g>
-
-              <g onClick={() => pintarZona('cometa')} role="button" tabIndex="0" aria-label="Colorear la cometa" onKeyDown={(event) => event.key === 'Enter' && pintarZona('cometa')}>
-                <path d="m602 291 42-42 34 34-42 42-34-34Z" fill={relleno('cometa')} style={estiloZona} />
-                <path d="m602 291-35 50 39-27 11 42 19-61M636 325l19 20m-46-8-18 21" fill="none" stroke="#202033" strokeWidth="3" strokeLinecap="round" />
-              </g>
-            </svg>
+              aria-label="Lienzo para colorear la escena de convivencia escolar"
+              className="absolute inset-0 h-full w-full touch-none"
+              onPointerDown={iniciarTrazo}
+              onPointerMove={moverTrazo}
+              onPointerUp={terminarTrazo}
+              onPointerLeave={terminarTrazo}
+              onPointerCancel={terminarTrazo}
+            />
+            <img
+              src={escenaColorear}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              style={{ objectFit: 'contain' }}
+            />
           </div>
+          {error && <p className="mt-3 text-sm font-semibold text-red-600">{error}</p>}
         </div>
 
         <aside className="space-y-4">
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <h3 className="mb-4 text-lg font-bold text-gray-800">Paleta de colores</h3>
-            <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Paleta de colores">
+            <h3 className="mb-3 text-lg font-bold text-gray-800">Elige un color</h3>
+            <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Paleta de colores">
               {COLORES.map((color) => (
                 <button
-                  key={color.valor}
+                  key={color}
                   type="button"
-                  title={color.nombre}
-                  aria-label={color.nombre}
-                  aria-pressed={colorSeleccionado === color.valor && herramienta === 'pincel'}
+                  aria-label={`Color ${color}`}
+                  aria-pressed={herramienta === 'pincel' && colorSeleccionado === color}
                   onClick={() => {
-                    setColorSeleccionado(color.valor);
-                    setHerramienta(color.valor === COLOR_BASE ? 'borrador' : 'pincel');
+                    setColorSeleccionado(color);
+                    setHerramienta('pincel');
                   }}
-                  className={`h-11 w-11 rounded-full border-4 transition-transform hover:scale-105 ${colorSeleccionado === color.valor && herramienta === 'pincel' ? 'border-[#202033] ring-2 ring-[#5B46E0] ring-offset-2' : 'border-white shadow ring-1 ring-gray-200'}`}
-                  style={{ backgroundColor: color.valor }}
+                  className={`h-9 w-9 rounded-full border-4 transition-transform hover:scale-105 ${herramienta === 'pincel' && colorSeleccionado === color ? 'border-[#202033] ring-2 ring-[#5B46E0] ring-offset-2' : 'border-white shadow ring-1 ring-gray-200'}`}
+                  style={{ backgroundColor: color }}
                 />
               ))}
             </div>
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <h3 className="mb-4 text-lg font-bold text-gray-800">Herramientas</h3>
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
-              {[
-                { id: 'pincel', etiqueta: 'Pincel', icono: '✎' },
-                { id: 'borrador', etiqueta: 'Borrador', icono: '⌫' },
-              ].map((herramientaItem) => (
+            <h3 className="mb-3 text-lg font-bold text-gray-800">Pincel</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {TAMANOS_PINCEL.map((tamano) => (
                 <button
-                  key={herramientaItem.id}
+                  key={tamano.id}
                   type="button"
-                  onClick={() => setHerramienta(herramientaItem.id)}
-                  aria-pressed={herramienta === herramientaItem.id}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${herramienta === herramientaItem.id ? 'bg-white text-[#5B46E0] shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}
+                  aria-pressed={tamanoPincel === tamano.valor}
+                  onClick={() => setTamanoPincel(tamano.valor)}
+                  className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${tamanoPincel === tamano.valor ? 'bg-[#5B46E0] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
                 >
-                  <span aria-hidden="true">{herramientaItem.icono}</span> {herramientaItem.etiqueta}
+                  {tamano.etiqueta}
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-sm font-normal text-gray-500">Herramienta activa: <strong className="text-gray-800">{herramienta === 'pincel' ? 'Pincel' : 'Borrador'}</strong></p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
+              <button
+                type="button"
+                onClick={() => setHerramienta('pincel')}
+                aria-pressed={herramienta === 'pincel'}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${herramienta === 'pincel' ? 'bg-white text-[#5B46E0] shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}
+              >
+                Pintar
+              </button>
+              <button
+                type="button"
+                onClick={() => setHerramienta('borrador')}
+                aria-pressed={herramienta === 'borrador'}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${herramienta === 'borrador' ? 'bg-white text-[#5B46E0] shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}
+              >
+                Borrador
+              </button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={deshacer}
+                disabled={!puedeDeshacer}
+                className="rounded-lg bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ↶ Deshacer
+              </button>
+              <button
+                type="button"
+                onClick={reiniciar}
+                className="rounded-lg bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-200"
+              >
+                ⟲ Reiniciar
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-gray-100 bg-purple-50/60 p-5 text-sm text-[#4A36C4]">
+            Colorea libremente. Mientras pintas, piensa en cómo podemos convivir con respeto en la escuela.
           </div>
 
           <button
             type="button"
             onClick={finalizarActividad}
-            className="w-full bg-[#5B46E0] px-6 py-3 text-white rounded-xl hover:bg-[#4A36C4] font-semibold transition-colors"
+            disabled={!actividadLista || guardando}
+            className={`w-full rounded-xl px-6 py-3 font-semibold transition-colors ${actividadLista && !guardando ? 'bg-[#5B46E0] text-white hover:bg-[#4A36C4]' : 'cursor-not-allowed bg-gray-300 text-gray-500'}`}
           >
-            Finalizar actividad
+            {guardando ? 'Guardando...' : actividadLista ? 'Terminar dibujo' : `Pinta al menos ${UMBRAL_PINTADO}% para terminar`}
           </button>
         </aside>
       </div>

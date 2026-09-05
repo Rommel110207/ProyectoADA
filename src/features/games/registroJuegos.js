@@ -1,12 +1,12 @@
-import TriviaJuego from './components/TriviaJuego';
-import VerdaderoFalso from './components/VerdaderoFalso';
-import SopaDeLetras from './components/SopaDeLetras';
-import PalabraOculta from './components/PalabraOculta';
-import CompletarFrase from './components/CompletarFrase';
-import EmparejarConceptos from './components/EmparejarConceptos';
-import OrdenarHistoria from './components/OrdenarHistoria';
-import ClasificarConceptos from './components/ClasificarConceptos';
-import AdivinaQuien from './components/AdivinaQuien';
+import TriviaJuego from './components/genericos/TriviaJuego';
+import VerdaderoFalso from './components/genericos/VerdaderoFalso';
+import SopaDeLetras from './components/genericos/SopaDeLetras';
+import PalabraOculta from './components/genericos/PalabraOculta';
+import CompletarFrase from './components/genericos/CompletarFrase';
+import EmparejarConceptos from './components/genericos/EmparejarConceptos';
+import OrdenarHistoria from './components/genericos/OrdenarHistoria';
+import ClasificarConceptos from './components/genericos/ClasificarConceptos';
+import AdivinaQuien from './components/genericos/AdivinaQuien';
 
 /* =========================================================
    4.º GRADO
@@ -44,16 +44,13 @@ import ParejasHistoricas from './components/6to/ParejasHistoricas';
 import BuzonDenuncias from './components/6to/BuzonDenuncias';
 import CaminoProtagonismo from './components/6to/CaminoProtagonismo';
 import CrucigramaCiudadano from './components/6to/CrucigramaCiudadano';
+import MisionLey779 from './components/6to/MisionLey779';
 import RuletaSaber6to from './components/6to/RuletaSaber6to';
 import SimuladorDebate from './components/6to/SimuladorDebate';
-
+import SopaLetras6to from './components/6to/SopaLetras6to';
 import { normalizarGrado } from '../../utils/grados';
 
-
-/* =========================================================
-   REGISTRO GENÉRICO DE MECÁNICAS
-========================================================= */
-
+// Juegos genericos: se usan como fallback por mecanica cuando el catalogo no apunta a un juego visual especifico.
 export const REGISTRO_JUEGOS = {
   trivia: TriviaJuego,
   verdadero_falso: VerdaderoFalso,
@@ -66,11 +63,7 @@ export const REGISTRO_JUEGOS = {
   adivina_quien: AdivinaQuien,
 };
 
-
-/* =========================================================
-   REGISTRO ESPECÍFICO POR GRADO
-========================================================= */
-
+// Juegos por grado: estas rutas deben coincidir con los slugs guardados en Supabase para evitar "Juego no encontrado".
 export const JUEGOS_REGISTRO = {
 
   /* =======================================================
@@ -125,6 +118,10 @@ export const JUEGOS_REGISTRO = {
 
     'ruleta-saber-5to': RuletaSaber5to,
 
+    'parejas-derechos': EmparejarConceptos,
+    'sopa-de-derechos': SopaDeLetras,
+    'sopa-derechos': SopaDeLetras,
+
     'termometro-emociones': TermometroEmociones,
   },
 
@@ -148,9 +145,6 @@ export const JUEGOS_REGISTRO = {
 
     'red-liderazgo': RuletaSaber6to,
 
-    'trivias-leyes': CrucigramaCiudadano,
-
-
     /* Alias existentes */
 
     'camino-protagonismo': CaminoProtagonismo,
@@ -161,11 +155,14 @@ export const JUEGOS_REGISTRO = {
 
     'disena-afiche': DisenaAfiche,
 
+    'mision-ley-779': MisionLey779,
     'parejas-historicas': ParejasHistoricas,
 
     'ruleta-saber-6to': RuletaSaber6to,
 
     'simulador-debate': SimuladorDebate,
+    'sopa-letras-6to': SopaLetras6to,
+    'trivias-leyes': MisionLey779,
   },
 };
 

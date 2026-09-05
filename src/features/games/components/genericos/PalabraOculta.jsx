@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { registrarResultadoMinijuego, responderReactivoPalabraOculta } from '../gameService';
+import { registrarResultadoMinijuego, responderReactivoPalabraOculta } from '../../gameService';
 
 const ALFABETO = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 const MAX_INTENTOS_DEFAULT = 6;
@@ -104,6 +104,7 @@ export default function PalabraOculta({ idMinijuego, reactivosBD, onFinalizar })
           puntos,
           completado: res?.completado,
           insignia: res?.completado ? (res?.nombre_insignia || null) : null,
+          yaRegistrado: true,
         });
       }
     } catch (error) {
