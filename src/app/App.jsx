@@ -1,6 +1,21 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
+const CLASES_TEMA = {
+  purple: {
+    bg: 'bg-purple-500',
+    hover: 'hover:bg-purple-600',
+  },
+  indigo: {
+    bg: 'bg-indigo-500',
+    hover: 'hover:bg-indigo-600',
+  },
+  pink: {
+    bg: 'bg-pink-500',
+    hover: 'hover:bg-pink-600',
+  },
+};
+
 export default function RutaAprendizaje() {
   const navigate = useNavigate();
 
@@ -75,7 +90,7 @@ export default function RutaAprendizaje() {
               
               <div>
                 <div className="flex justify-between items-start mb-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl bg-${unidad.colorTema}-500 shadow-inner`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl ${CLASES_TEMA[unidad.colorTema]?.bg || 'bg-ada-purple'} shadow-inner`}>
                     {unidad.id === 1 ? '💜' : unidad.id === 2 ? '⭐' : '🛡️'}
                   </div>
                   <span className="bg-slate-100 text-slate-500 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider">
@@ -94,7 +109,7 @@ export default function RutaAprendizaje() {
                 </div>
                 <div className="w-full bg-slate-100 rounded-full h-3">
                   <div 
-                    className={`bg-${unidad.colorTema}-500 h-3 rounded-full`} 
+                    className={`${CLASES_TEMA[unidad.colorTema]?.bg || 'bg-ada-purple'} h-3 rounded-full`}
                     style={{ width: `${unidad.progreso}%` }}
                   ></div>
                 </div>
@@ -114,7 +129,7 @@ export default function RutaAprendizaje() {
                 {/* 3. El texto del botón cambia automáticamente a "EMPEZAR AHORA" si el progreso es 0 */}
                 <button 
                   onClick={() => navigate('/contenido')}
-                  className={`w-full py-3.5 text-white font-black rounded-xl transition-transform active:scale-95 bg-${unidad.colorTema}-500 hover:bg-${unidad.colorTema}-600`}
+                  className={`w-full py-3.5 text-white font-black rounded-xl transition-transform active:scale-95 ${CLASES_TEMA[unidad.colorTema]?.bg || 'bg-ada-purple'} ${CLASES_TEMA[unidad.colorTema]?.hover || 'hover:bg-ada-purple-hover'}`}
                 >
                   {unidad.progreso === 0 ? '¡EMPEZAR AHORA!' : '¡CONTINUAR RETO!'}
                 </button>

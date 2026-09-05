@@ -1,21 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiSaludando from '../assets/adi_saludando.svg';
 import { supabase } from '../lib/supabaseClient';
 import { obtenerPerfilUsuario } from '../features/auth/authService';
 import { obtenerUnidadesPorGrado, obtenerMinijuegosPorUnidad } from '../features/catalog/catalogoService';
 import { obtenerProgresoEstudiante } from '../features/progress/progressService';
+import { normalizarGrado } from '../utils/grados';
 
 export default function RutaAprendizaje() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { grado: gradoParam } = useParams();
+  const grado = normalizarGrado(gradoParam) || normalizarGrado(localStorage.getItem('ada_grado')) || '4to';
 
   // Fallback: si no hay estado de navegación, busca en localStorage (recarga directa de la página)
-  const idGrado = location.state?.idGrado || localStorage.getItem('ada_idgrado');
-  const [grado] = useState(() => {
-    return location.state?.nombreGrado || localStorage.getItem('ada_grado') || '4.º Grado';
-  });
+  const nombreGradoBanner = {
+    '4to': 'CUARTO GRADO',
+    '5to': 'QUINTO GRADO',
+    '6to': 'SEXTO GRADO',
+  }[grado];
+
+  useEffect(() => {
+    if (gradoParam && gradoParam !== grado) {
+      navigate(`/ruta-aprendizaje/${grado}`, { replace: true, state: location.state });
+    }
+  }, [gradoParam, grado, navigate, location.state]);
 
   const [usuario, setUsuario] = useState('Estudiante');
   const [unidades, setUnidades] = useState([]);
@@ -39,15 +49,9 @@ export default function RutaAprendizaje() {
   }, []);
 
   useEffect(() => {
-    if (!idGrado) {
-      setError('No se seleccionó ningún grado. Vuelve a elegir uno.');
-      setCargando(false);
-      return;
-    }
-
     const cargarUnidadesConProgreso = async () => {
       try {
-        const listaUnidades = await obtenerUnidadesPorGrado(idGrado);
+        const listaUnidades = await obtenerUnidadesPorGrado(grado);
 
         const [minijuegosPorUnidad, progreso] = await Promise.all([
           Promise.all(listaUnidades.map((u) => obtenerMinijuegosPorUnidad(u.idunidad))),
@@ -87,11 +91,13 @@ export default function RutaAprendizaje() {
     };
 
     cargarUnidadesConProgreso();
-  }, [idGrado]);
+  }, [grado]);
 
   const handleEntrarUnidad = (unidad) => {
     if (unidad.bloqueada) return;
-    navigate('/contenido', { state: { idUnidad: unidad.idunidad, tituloUnidad: unidad.titulo } });
+    navigate(`/contenido/${grado}/${unidad.idunidad}`, {
+      state: { tituloUnidad: unidad.titulo, grado },
+    });
   };
 
   return (
@@ -125,7 +131,7 @@ export default function RutaAprendizaje() {
 
           <div className="z-10 text-center md:text-left">
             <span className="text-xs font-display font-bold uppercase tracking-widest text-ada-yellow">
-              RUTA DE APRENDIZAJE · {grado.toUpperCase()}
+              RUTA DE APRENDIZAJE - {nombreGradoBanner}
             </span>
             <h1 className="text-3xl font-display font-black mt-2 mb-2 text-white">
               ¡Hola de nuevo, {usuario}! 👋

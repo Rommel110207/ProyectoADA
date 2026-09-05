@@ -7,6 +7,31 @@ import EmparejarConceptos from './components/EmparejarConceptos';
 import OrdenarHistoria from './components/OrdenarHistoria';
 import ClasificarConceptos from './components/ClasificarConceptos';
 import AdivinaQuien from './components/AdivinaQuien';
+import ColorearIgualdad from './components/4to/ColorearIgualdad';
+import SopaValores from './components/4to/SopaValores';
+import RompecabezasConvivencia from './components/4to/RompecabezasConvivencia';
+import ClasificarTareas from './components/4to/ClasificarTareas';
+import LaberintoPaz from './components/4to/LaberintoPaz';
+import MemoriaLeyes from './components/4to/MemoriaLeyes';
+import ProfesionesSinGenero from './components/4to/ProfesionesSinGenero';
+import VerdaderoFalsoRespeto from './components/4to/VerdaderoFalsoRespeto';
+import DecisionesPaz from './components/5to/DecisionesPaz';
+import TermometroEmociones from './components/5to/TermometroEmociones';
+import LineaTiempoDialogo from './components/5to/LineaTiempoDialogo';
+import CazadorValores from './components/5to/CazadorValores';
+import CompletarHistoria from './components/5to/CompletarHistoria';
+import DibujaHeroina from './components/5to/DibujaHeroina';
+import MemoriaComplementariedad from './components/5to/MemoriaComplementariedad';
+import RuletaSaber5to from './components/5to/RuletaSaber5to';
+import DetectiveDerechos from './components/6to/DetectiveDerechos';
+import DisenaAfiche from './components/6to/DisenaAfiche';
+import ParejasHistoricas from './components/6to/ParejasHistoricas';
+import BuzonDenuncias from './components/6to/BuzonDenuncias';
+import CaminoProtagonismo from './components/6to/CaminoProtagonismo';
+import CrucigramaCiudadano from './components/6to/CrucigramaCiudadano';
+import RuletaSaber6to from './components/6to/RuletaSaber6to';
+import SimuladorDebate from './components/6to/SimuladorDebate';
+import { normalizarGrado } from '../../utils/grados';
 
 // Diccionario que vincula un nombre de tipo (string) con el componente React
 export const REGISTRO_JUEGOS = {
@@ -20,3 +45,66 @@ export const REGISTRO_JUEGOS = {
   'clasificar': ClasificarConceptos,
   'adivina_quien': AdivinaQuien
 };
+
+export const JUEGOS_REGISTRO = {
+  '4to': {
+    'clasificar-tareas': ClasificarTareas,
+    'colorear-igualdad': ColorearIgualdad,
+    'laberinto-paz': LaberintoPaz,
+    'memoria-leyes': MemoriaLeyes,
+    'profesiones-sin-genero': ProfesionesSinGenero,
+    'rompecabezas-convivencia': RompecabezasConvivencia,
+    'sopa-valores': SopaValores,
+    'verdadero-falso-respeto': VerdaderoFalsoRespeto,
+  },
+  '5to': {
+    'cazador-valores': CazadorValores,
+    'completar-historia': CompletarHistoria,
+    'decisiones-paz': DecisionesPaz,
+    'dibuja-heroina': DibujaHeroina,
+    'linea-tiempo-dialogo': LineaTiempoDialogo,
+    'memoria-complementariedad': MemoriaComplementariedad,
+    'ruleta-saber-5to': RuletaSaber5to,
+    'termometro-emociones': TermometroEmociones,
+  },
+  '6to': {
+    'buzon-denuncias': BuzonDenuncias,
+    'debate-comunitario': SimuladorDebate,
+    'mapa-derechos': DetectiveDerechos,
+    'medio-comunicacion': DisenaAfiche,
+    'mural-inclusion': ParejasHistoricas,
+    'plan-proyecto': CaminoProtagonismo,
+    'red-liderazgo': RuletaSaber6to,
+    'trivias-leyes': CrucigramaCiudadano,
+    // Alias de las rutas existentes en el catálogo actual.
+    'camino-protagonismo': CaminoProtagonismo,
+    'crucigrama-ciudadano': CrucigramaCiudadano,
+    'detective-derechos': DetectiveDerechos,
+    'disena-afiche': DisenaAfiche,
+    'parejas-historicas': ParejasHistoricas,
+    'ruleta-saber-6to': RuletaSaber6to,
+    'simulador-debate': SimuladorDebate,
+  },
+};
+
+export const normalizarIdJuego = (valor = '') => valor
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+
+export function obtenerJuegoPorGrado(grado, juegoId) {
+  const gradoNormalizado = normalizarGrado(grado);
+  const juegosDelGrado = JUEGOS_REGISTRO[gradoNormalizado] || {};
+  const idNormalizado = normalizarIdJuego(juegoId);
+  return JUEGOS_REGISTRO[gradoNormalizado]?.[juegoId] || juegosDelGrado[idNormalizado] || null;
+}
+
+export function obtenerJuegoLegacy(grado, rutaJuego, mecanica, titulo) {
+  const gradoNormalizado = normalizarGrado(grado);
+  const candidatos = [rutaJuego, titulo].map(normalizarIdJuego).filter(Boolean);
+  const juegosDelGrado = JUEGOS_REGISTRO[gradoNormalizado] || {};
+  const juegoEspecifico = Object.entries(juegosDelGrado).find(([nombre]) => candidatos.some((candidato) => candidato.includes(nombre)));
+  return juegoEspecifico?.[1] || REGISTRO_JUEGOS[mecanica] || REGISTRO_JUEGOS.trivia;
+}
