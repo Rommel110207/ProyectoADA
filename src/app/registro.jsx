@@ -1,10 +1,37 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
-import { registrarUsuario } from '../features/auth/authService';
+import { registrarUsuario, obtenerPerfilUsuario } from '../features/auth/authService';
+import { supabase } from '../lib/supabaseClient';
+
+const DESTINO_POR_ROL = {
+    ESTUDIANTE: '/seleccionGrado',
+    DOCENTE: '/panelDocente',
+    ADMINISTRADOR: '/panelAdmin',
+    AUDITOR: '/auditoria',
+};
 
 export default function Registro() {
     const navigate = useNavigate();
+
+    useEffect(() => {
+        const verificarSesion = async () => {
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    const { data: perfil } = await obtenerPerfilUsuario(user.id);
+                    if (perfil && perfil.activo !== false) {
+                        const destino = DESTINO_POR_ROL[perfil.tipousuario] || '/seleccionGrado';
+                        navigate(destino, { replace: true });
+                    }
+                }
+            } catch (err) {
+                console.error('Error al verificar sesión activa:', err);
+            }
+        };
+
+        verificarSesion();
+    }, [navigate]);
 
     const [nombre, setNombre] = useState('');
     const [email, setEmail] = useState('');
