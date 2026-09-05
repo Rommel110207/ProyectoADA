@@ -1,17 +1,110 @@
 import { supabase } from '../../lib/supabaseClient';
 
-// Estudiantes del grupo del docente autenticado, con su progreso real.
-// Todo el cálculo (completados, totales, puntaje, última actividad) ocurre
-// en el servidor (RPC obtener_estudiantes_grupo_docente); el docente nunca ve
-// datos de estudiantes fuera de su propio grupo (lo filtra fn_id_docente_actual()).
-//
-// filtros: { idGrupo } — opcional, para cuando el docente tiene más de un grupo.
-export const obtenerEstudiantesGrupoDocente = async (filtros = {}) => {
-  const { data, error } = await supabase.rpc('obtener_estudiantes_grupo_docente', {
-    p_idgrupo: filtros.idGrupo ?? null,
-    p_buscar: null, // filtramos localmente en el panel; se deja disponible para el futuro
-  });
 
-  if (error) throw error;
-  return data || [];
+/* =========================================================
+   ESTUDIANTES DEL DOCENTE AUTENTICADO
+
+   El RPC se encarga de:
+   - identificar al docente autenticado
+   - localizar sus grupos
+   - devolver únicamente sus estudiantes
+   - calcular progreso, puntaje y última actividad
+========================================================= */
+
+export const obtenerEstudiantesGrupoDocente = async (
+  filtros = {}
+) => {
+
+  /* =======================================================
+     1. COMPROBAR SESIÓN
+  ======================================================= */
+
+  const {
+    data: { user },
+    error: userError
+  } =
+    await supabase.auth.getUser();
+
+
+  if (userError) {
+
+    console.error(
+      'Error obteniendo docente autenticado:',
+      userError
+    );
+
+    throw userError;
+
+  }
+
+
+  if (!user) {
+
+    throw new Error(
+      'No hay una sesión de docente activa.'
+    );
+
+  }
+
+
+
+  /* =======================================================
+     2. CONSULTAR RPC
+  ======================================================= */
+
+  const {
+    data,
+    error
+  } =
+    await supabase.rpc(
+      'obtener_estudiantes_grupo_docente',
+      {
+
+        p_idgrupo:
+          filtros.idGrupo ?? null,
+
+        p_buscar:
+          filtros.buscar ?? null
+
+      }
+    );
+
+
+  if (error) {
+
+    console.error(
+      'Error RPC obtener_estudiantes_grupo_docente:',
+      error
+    );
+
+    throw error;
+
+  }
+
+
+
+  /* =======================================================
+     3. DIAGNÓSTICO
+  ======================================================= */
+
+  console.log(
+    'Docente autenticado:',
+    {
+      id: user.id,
+      email: user.email
+    }
+  );
+
+
+  console.log(
+    'Estudiantes recibidos:',
+    data
+  );
+
+
+
+  return Array.isArray(data)
+    ? data
+    : [];
+
 };
