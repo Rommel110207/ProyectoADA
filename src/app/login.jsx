@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 
 import {
   useLocation,
@@ -14,8 +14,6 @@ import {
   iniciarSesion,
   obtenerPerfilUsuario
 } from '../features/auth/authService';
-
-import { supabase } from '../lib/supabaseClient';
 
 
 
@@ -104,68 +102,6 @@ export default function Login() {
     useState(false);
 
 
-
-  /* ======================================================
-     VERIFICAR SESIÓN ACTIVA PARA EVITAR VOLVER ATRÁS
-  ====================================================== */
-
-  useEffect(() => {
-
-    const verificarSesion = async () => {
-
-      try {
-
-        const {
-          data: { user }
-        } = await supabase.auth.getUser();
-
-
-        if (user) {
-
-          const {
-            data: perfil
-          } = await obtenerPerfilUsuario(
-            user.id
-          );
-
-
-          if (
-            perfil &&
-            perfil.activo !== false
-          ) {
-
-            const destino =
-              DESTINO_POR_ROL[
-                perfil.tipousuario
-              ] || '/seleccionGrado';
-
-
-            navigate(
-              destino,
-              {
-                replace: true
-              }
-            );
-
-          }
-
-        }
-
-      } catch (err) {
-
-        console.error(
-          'Error verificando sesión en login:',
-          err
-        );
-
-      }
-
-    };
-
-
-    verificarSesion();
-
-  }, [navigate]);
 
 
 
