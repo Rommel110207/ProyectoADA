@@ -53,8 +53,8 @@ export default function Navbar() {
       {/* Menú Central - Aplicando fuente Display */}
       <div className="hidden md:flex gap-8 text-sm font-display font-medium text-gray-500">
         <Link 
-          to="/rutaAprendizaje" 
-          className={location.pathname === '/rutaAprendizaje' ? 'text-ada-purple font-bold' : 'hover:text-ada-purple transition-colors'}
+          to="/seleccionAcceso" 
+          className={location.pathname === '/seleccionAcceso' ? 'text-ada-purple font-bold' : 'hover:text-ada-purple transition-colors'}
         >
           Inicio
         </Link>
