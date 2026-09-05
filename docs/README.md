@@ -1,11 +1,12 @@
 # ADA — Aplicación Didáctica de Aprendizaje
 
 <p align="center">
-  Plataforma educativa web gamificada para el aprendizaje de la asignatura <strong>Derechos y Dignidad de las Mujeres</strong>.
+  Plataforma educativa web gamificada para el aprendizaje de
+  <strong>Derechos y Dignidad de las Mujeres</strong>.
 </p>
 
+https://github.com/user-attachments/assets/2e0d2892-24a9-4bde-b13f-502e83e3fbc7
 
----
 
 ## 📌 Índice
 
