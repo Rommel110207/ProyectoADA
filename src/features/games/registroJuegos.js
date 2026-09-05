@@ -47,7 +47,7 @@ import CrucigramaCiudadano from './components/6to/CrucigramaCiudadano';
 import MisionLey779 from './components/6to/MisionLey779';
 import RuletaSaber6to from './components/6to/RuletaSaber6to';
 import SimuladorDebate from './components/6to/SimuladorDebate';
-import SopaLetras6to from './components/6to/SopaLetras6to';
+import MisionCasos6to from './components/6to/MisionCasos6to';
 import { normalizarGrado } from '../../utils/grados';
 
 // Juegos genericos: se usan como fallback por mecanica cuando el catalogo no apunta a un juego visual especifico.
@@ -161,7 +161,8 @@ export const JUEGOS_REGISTRO = {
     'ruleta-saber-6to': RuletaSaber6to,
 
     'simulador-debate': SimuladorDebate,
-    'sopa-letras-6to': SopaLetras6to,
+    'mision-casos-6to': MisionCasos6to,
+    'sopa-letras-6to': MisionCasos6to,
     'trivias-leyes': MisionLey779,
   },
 };
