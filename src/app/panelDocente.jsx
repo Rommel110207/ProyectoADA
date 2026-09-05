@@ -19,6 +19,10 @@ import {
   obtenerUsuarioActual
 } from '../features/auth/authService';
 
+import {
+  limpiarBusqueda
+} from '../utils/sanitizacion';
+
 
 export default function PanelDocente() {
 
@@ -358,8 +362,7 @@ export default function PanelDocente() {
     useMemo(() => {
 
       const texto =
-        busqueda
-          .trim()
+        limpiarBusqueda(busqueda)
           .toLowerCase();
 
       return estudiantes.filter(
