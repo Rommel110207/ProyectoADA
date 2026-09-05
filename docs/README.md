@@ -4,6 +4,7 @@
   Plataforma educativa web gamificada para el aprendizaje de la asignatura <strong>Derechos y Dignidad de las Mujeres</strong>.
 </p>
 
+
 ---
 
 ## 📌 Índice
