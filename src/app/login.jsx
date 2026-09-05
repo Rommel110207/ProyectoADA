@@ -16,6 +16,11 @@ import {
   obtenerPerfilUsuario
 } from '../features/auth/authService';
 
+import {
+  limpiarCorreo,
+  correoValido
+} from '../utils/sanitizacion';
+
 
 
 /* =========================================================
@@ -305,6 +310,13 @@ export default function Login() {
 
     setError('');
 
+    const correoSeguro = limpiarCorreo(email);
+
+    if (!correoValido(correoSeguro)) {
+      setError('Ingresa un correo electrónico válido.');
+      return;
+    }
+
     setCargando(true);
 
 
@@ -319,7 +331,7 @@ export default function Login() {
         error: authError
       } =
         await iniciarSesion({
-          email,
+          email: correoSeguro,
           password
         });
 
