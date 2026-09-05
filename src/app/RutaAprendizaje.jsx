@@ -682,7 +682,9 @@ export default function RutaAprendizaje() {
 
     setMenuAbierto(false);
 
-    setVista('general');
+    navigate(
+      '/seleccionAcceso'
+    );
 
   };
 
