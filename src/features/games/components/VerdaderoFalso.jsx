@@ -135,9 +135,11 @@ export default function VerdaderoFalso({ idMinijuego, reactivosBD, onFinalizar }
             if (!opcion) return null;
             const esBotonVerdadero = idx === 0;
             const icono = esBotonVerdadero ? '✅' : '❌';
-            const baseColor = esBotonVerdadero ? 'emerald' : 'rose';
+            const baseClases = 'p-6 rounded-3xl border-4 font-black text-2xl transition-all flex flex-col items-center justify-center gap-2 hover:scale-105 transform';
             
-            let css = `p-6 rounded-3xl border-4 font-black text-2xl transition-all flex flex-col items-center justify-center gap-2 border-${baseColor}-200 bg-${baseColor}-50 text-${baseColor}-600 hover:bg-${baseColor}-100 hover:scale-105 transform`;
+            let css = esBotonVerdadero
+              ? `${baseClases} border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100`
+              : `${baseClases} border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100`;
             
             if (estaRespondido) {
                if (respuestaUsuario === opcion.idopcion) {

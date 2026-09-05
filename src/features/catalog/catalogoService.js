@@ -49,6 +49,17 @@ export const obtenerUnidadesPorGrado = async (grado) => {
     return data;
 };
 
+export const obtenerUnidadPorId = async (idUnidad) => {
+    const { data, error } = await supabase
+        .from('unidad')
+        .select('idunidad, titulo, orden')
+        .eq('idunidad', idUnidad)
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
 // Competencias de una unidad, en orden
 export const obtenerCompetenciasPorUnidad = async (idUnidad) => {
     const { data, error } = await supabase
