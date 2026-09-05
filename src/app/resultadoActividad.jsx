@@ -40,7 +40,7 @@ export default function ResultadoActividad() {
       if (Array.isArray(guardadas)) {
         insignias = guardadas;
       }
-    } catch (e) {
+    } catch {
       insignias = [];
     }
 
