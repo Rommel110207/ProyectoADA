@@ -7,8 +7,9 @@ import {
 } from 'react-router-dom';
 
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
-
 import adiSaludando from '../assets/adi_saludando.svg';
+
+import { supabase } from '../lib/supabaseClient';
 
 import {
   iniciarSesion,
@@ -100,8 +101,6 @@ export default function Login() {
 
   const [menuAbierto, setMenuAbierto] =
     useState(false);
-
-
 
 
 
@@ -258,7 +257,7 @@ export default function Login() {
   /*
     Estas opciones vuelven al portal público.
 
-    Si tu SeleccionAcceso maneja scroll por state,
+    Si SeleccionAcceso maneja scroll por state,
     puede leer location.state.scrollTo.
   */
 
@@ -476,7 +475,18 @@ export default function Login() {
 
 
       /* ---------------------------------------------------
-         7. REDIRECCIÓN
+         7. GUARDAR ROL
+      --------------------------------------------------- */
+
+      localStorage.setItem(
+        'ada_rol',
+        perfil.tipousuario
+      );
+
+
+
+      /* ---------------------------------------------------
+         8. REDIRECCIÓN
       --------------------------------------------------- */
 
       navigate(
@@ -540,9 +550,12 @@ export default function Login() {
           sticky
           top-0
           z-50
+
           bg-white
+
           border-b
           border-ada-bg-secondary
+
           shadow-sm
         "
       >
@@ -551,9 +564,12 @@ export default function Login() {
           className="
             max-w-7xl
             mx-auto
+
             h-20
+
             px-6
             md:px-10
+
             flex
             items-center
             justify-between
@@ -565,17 +581,29 @@ export default function Login() {
 
           <button
             type="button"
-            onClick={irAInicio}
-            className="shrink-0"
+
+            onClick={
+              irAInicio
+            }
+
+            className="
+              shrink-0
+            "
           >
 
             <img
-              src={logoHorizontal}
+              src={
+                logoHorizontal
+              }
+
               alt="ADA Logo"
+
               className="
                 h-9
                 md:h-10
+
                 w-auto
+
                 object-contain
               "
             />
@@ -592,25 +620,34 @@ export default function Login() {
             className="
               hidden
               md:flex
+
               items-center
+
               gap-2
+
               ml-12
               mr-auto
             "
           >
 
 
-            {/* INICIO SIEMPRE */}
+            {/* INICIO */}
 
             <button
               type="button"
-              onClick={irAInicio}
+
+              onClick={
+                irAInicio
+              }
+
               className="
                 px-5
                 py-2.5
+
                 rounded-full
 
                 text-sm
+
                 font-display
                 font-bold
 
@@ -627,11 +664,7 @@ export default function Login() {
 
 
 
-            {/* ================================================
-                SOLO ESTUDIANTE Y DOCENTE
-
-                NO SE MUESTRA PARA ADMIN/AUDITOR
-            ================================================ */}
+            {/* SOLO ESTUDIANTE Y DOCENTE */}
 
             {!esInstitucional && (
 
@@ -649,9 +682,11 @@ export default function Login() {
                   className="
                     px-5
                     py-2.5
+
                     rounded-full
 
                     text-sm
+
                     font-display
                     font-bold
 
@@ -667,6 +702,7 @@ export default function Login() {
                 </button>
 
 
+
                 <button
                   type="button"
 
@@ -679,9 +715,11 @@ export default function Login() {
                   className="
                     px-5
                     py-2.5
+
                     rounded-full
 
                     text-sm
+
                     font-display
                     font-bold
 
@@ -704,7 +742,7 @@ export default function Login() {
 
 
 
-          {/* CAMBIAR TIPO DE ACCESO DESKTOP */}
+          {/* CAMBIAR TIPO DE ACCESO */}
 
           <button
             type="button"
@@ -716,9 +754,11 @@ export default function Login() {
             className="
               hidden
               md:inline-flex
+
               items-center
 
               text-sm
+
               font-display
               font-bold
 
@@ -772,8 +812,11 @@ export default function Login() {
 
               <svg
                 viewBox="0 0 24 24"
+
                 fill="none"
+
                 stroke="currentColor"
+
                 className="
                   w-6
                   h-6
@@ -782,7 +825,9 @@ export default function Login() {
 
                 <path
                   d="M6 6L18 18M18 6L6 18"
+
                   strokeWidth="2.2"
+
                   strokeLinecap="round"
                 />
 
@@ -792,8 +837,11 @@ export default function Login() {
 
               <svg
                 viewBox="0 0 24 24"
+
                 fill="none"
+
                 stroke="currentColor"
+
                 className="
                   w-6
                   h-6
@@ -802,7 +850,9 @@ export default function Login() {
 
                 <path
                   d="M4 7H20M4 12H20M4 17H20"
+
                   strokeWidth="2.2"
+
                   strokeLinecap="round"
                 />
 
@@ -842,10 +892,10 @@ export default function Login() {
               className="
                 flex
                 flex-col
+
                 gap-2
               "
             >
-
 
               <button
                 type="button"
@@ -875,8 +925,6 @@ export default function Login() {
               </button>
 
 
-
-              {/* SOLO ESTUDIANTE / DOCENTE */}
 
               {!esInstitucional && (
 
@@ -910,6 +958,7 @@ export default function Login() {
                   >
                     Conoce ADA
                   </button>
+
 
 
                   <button
@@ -951,9 +1000,11 @@ export default function Login() {
                 className="
                   border-t
                   border-ada-bg-secondary
+
                   my-2
                 "
               />
+
 
 
               <button
@@ -1005,6 +1056,7 @@ export default function Login() {
           justify-center
 
           px-5
+
           py-12
           md:py-16
         "
@@ -1057,6 +1109,7 @@ export default function Login() {
                 rounded-full
 
                 text-xs
+
                 font-display
                 font-black
 
@@ -1094,6 +1147,7 @@ export default function Login() {
             <p
               className="
                 text-ada-text-secondary
+
                 font-medium
 
                 mt-3
@@ -1158,6 +1212,7 @@ export default function Login() {
                     block
 
                     text-sm
+
                     font-display
                     font-bold
 
@@ -1175,7 +1230,9 @@ export default function Login() {
 
                   required
 
-                  value={email}
+                  value={
+                    email
+                  }
 
                   onChange={
                     (e) =>
@@ -1210,6 +1267,7 @@ export default function Login() {
 
                     focus:outline-none
                     focus:border-ada-purple
+
                     focus:ring-2
                     focus:ring-ada-purple/20
 
@@ -1230,6 +1288,7 @@ export default function Login() {
                     block
 
                     text-sm
+
                     font-display
                     font-bold
 
@@ -1247,7 +1306,9 @@ export default function Login() {
 
                   required
 
-                  value={password}
+                  value={
+                    password
+                  }
 
                   onChange={
                     (e) =>
@@ -1280,6 +1341,7 @@ export default function Login() {
 
                     focus:outline-none
                     focus:border-ada-purple
+
                     focus:ring-2
                     focus:ring-ada-purple/20
 
@@ -1310,6 +1372,7 @@ export default function Login() {
                   text-white
 
                   text-sm
+
                   font-display
                   font-bold
 
@@ -1348,6 +1411,7 @@ export default function Login() {
                 mt-8
 
                 text-sm
+
                 font-display
                 font-bold
 
@@ -1361,10 +1425,7 @@ export default function Login() {
 
 
 
-            {/* REGISTRO
-                Solo estudiante/docente.
-                NO acceso institucional.
-            */}
+            {/* REGISTRO */}
 
             {!esInstitucional && (
 
@@ -1399,6 +1460,7 @@ export default function Login() {
                     mt-2
 
                     text-sm
+
                     font-display
                     font-bold
 
@@ -1425,6 +1487,7 @@ export default function Login() {
           <section
             className={`
               relative
+
               overflow-hidden
 
               min-h-[560px]
@@ -1435,11 +1498,11 @@ export default function Login() {
 
               flex
               flex-col
+
               items-center
               justify-center
 
               text-center
-              text-white
 
               ${config.panelClase}
             `}
@@ -1451,6 +1514,7 @@ export default function Login() {
             <div
               className="
                 absolute
+
                 -top-28
                 -right-28
 
@@ -1467,6 +1531,7 @@ export default function Login() {
             <div
               className="
                 absolute
+
                 -bottom-28
                 -left-28
 
@@ -1490,20 +1555,31 @@ export default function Login() {
 
                 flex
                 flex-col
+
                 items-center
               "
             >
 
+
+              {/* TÍTULO BLANCO EN LOS 3 PANELES */}
+
               <h2
                 className="
                   text-3xl
+                  md:text-4xl
+
                   font-display
                   font-black
+
+                  text-white
                 "
               >
                 {config.tituloPanel}
               </h2>
 
+
+
+              {/* TEXTO BLANCO SUAVE */}
 
               <p
                 className="
@@ -1513,6 +1589,8 @@ export default function Login() {
 
                   text-white/90
 
+                  font-medium
+
                   leading-relaxed
                 "
               >
@@ -1521,8 +1599,13 @@ export default function Login() {
 
 
 
+              {/* ADI */}
+
               <img
-                src={adiSaludando}
+                src={
+                  adiSaludando
+                }
+
                 alt="Adi"
 
                 className="
