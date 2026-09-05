@@ -1,5 +1,17 @@
 import { supabase } from '../../lib/supabaseClient';
 
+// Obtiene los metadatos del minijuego seleccionado desde la ruta de aprendizaje
+export const obtenerMinijuegoPorId = async (idMinijuego) => {
+    const { data, error } = await supabase
+        .from('minijuego')
+        .select('idminijuego, titulo, tipomecanica, puntosrecompensa, rutajuego')
+        .eq('idminijuego', idMinijuego)
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
 // Obtiene la lista de reactivos (preguntas) de un minijuego específico
 export const obtenerReactivosPorMinijuego = async (idMinijuego) => {
     const { data, error } = await supabase

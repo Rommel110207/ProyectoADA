@@ -1,30 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
-// Importamos a ADA en SVG para que acompañe la lectura
 import adiGuia from '../assets/adi_saludando.svg';
 import {
   obtenerCompetenciasPorUnidad,
   obtenerContenidoPorCompetencia,
   obtenerMinijuegosPorCompetencia,
+  obtenerUnidadPorId,
 } from '../features/catalog/catalogoService';
+
 import { normalizarIdJuego } from '../features/games/registroJuegos';
 import { normalizarGrado } from '../utils/grados';
 
 export default function ContenidoEducativo() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { grado: gradoParam } = useParams();
+  const { grado: gradoParam, idUnidad: idUnidadParam } = useParams();
   const grado = normalizarGrado(gradoParam || location.state?.grado || localStorage.getItem('ada_grado')) || '4to';
 
   useEffect(() => {
-    if (gradoParam !== grado) {
-      navigate(`/contenido/${grado}`, { replace: true, state: location.state });
+    if (gradoParam && gradoParam !== grado) {
+      const ruta = idUnidadParam ? `/contenido/${grado}/${idUnidadParam}` : `/contenido/${grado}`;
+      navigate(ruta, { replace: true, state: location.state });
     }
-  }, [gradoParam, grado, navigate, location.state]);
+  }, [gradoParam, grado, idUnidadParam, navigate, location.state]);
 
-  const idUnidad = location.state?.idUnidad;
-  const tituloUnidad = location.state?.tituloUnidad || 'Unidad Seleccionada';
+  const idUnidad = idUnidadParam || location.state?.idUnidad;
+  const tituloUnidadNavegacion = location.state?.tituloUnidad;
+  const [tituloUnidad, setTituloUnidad] = useState(tituloUnidadNavegacion || 'Unidad Seleccionada');
 
   const [competencias, setCompetencias] = useState([]);
   const [competenciaSeleccionada, setCompetenciaSeleccionada] = useState(null);
@@ -35,18 +38,20 @@ export default function ContenidoEducativo() {
 
   useEffect(() => {
     if (!idUnidad) {
-      setError('No se seleccionó ninguna unidad. Vuelve a la Ruta de Aprendizaje.');
+      setError('No se selecciono ninguna unidad. Vuelve a la Ruta de Aprendizaje.');
       setCargando(false);
       return;
     }
 
     const cargarDatos = async () => {
       try {
+        const unidad = await obtenerUnidadPorId(idUnidad);
+        setTituloUnidad(unidad?.titulo || tituloUnidadNavegacion || 'Unidad Seleccionada');
+
         const comps = await obtenerCompetenciasPorUnidad(idUnidad);
         setCompetencias(comps);
 
         if (comps.length > 0) {
-          // Asumimos por ahora un flujo lineal cargando la primera competencia
           const primeraComp = comps[0];
           setCompetenciaSeleccionada(primeraComp);
 
@@ -64,7 +69,7 @@ export default function ContenidoEducativo() {
       }
     };
     cargarDatos();
-  }, [idUnidad]);
+  }, [idUnidad, tituloUnidadNavegacion]);
 
   const handleIrAlMinijuego = (minijuego) => {
     const juegoId = normalizarIdJuego(minijuego.rutajuego || minijuego.titulo);
@@ -84,10 +89,10 @@ export default function ContenidoEducativo() {
       <header className="bg-white border-b border-ada-bg-secondary px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-50">
         <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
         <button
-          onClick={() => navigate(-1)} // También puede ser navigate('/rutaAprendizaje')
+          onClick={() => navigate(-1)}
           className="text-sm font-display font-bold text-ada-text-secondary hover:text-ada-purple transition-colors"
         >
-          ← Volver a la ruta
+          Volver a la ruta
         </button>
       </header>
 
@@ -118,32 +123,31 @@ export default function ContenidoEducativo() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Contenido Principal (Lectura) */}
                 <div className="lg:col-span-2 bg-white rounded-3xl p-8 border border-ada-bg-secondary shadow-sm">
-
-                  {/* Espacio para la ilustración del tema con Adi como comodín */}
-                  <div className="bg-[#F3F0FF] rounded-2xl h-64 flex flex-col items-center justify-center border-2 border-dashed border-[#5B46E0]/30 mb-8 overflow-hidden relative p-4">
-                    <img 
-                      src={adiGuia} 
-                      alt="Ilustración de la lección" 
-                      className="h-48 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" 
-                    />
+                  <div className="bg-ada-purple-disabled rounded-2xl h-64 flex items-center justify-center border border-ada-purple/20 mb-8 overflow-hidden relative">
+                    <div className="absolute top-0 right-0 w-40 h-40 bg-ada-purple opacity-10 rounded-full blur-2xl"></div>
+                    <div className="relative z-10 flex flex-col items-center text-center px-6">
+                      <img
+                        src={adiGuia}
+                        alt="Adi acompana la leccion"
+                        className="w-28 h-auto object-contain mb-4 drop-shadow-md" />
+                      <p className="text-sm font-display font-bold text-ada-purple">
+                        Lee, reflexiona y luego practica con una actividad.
+                      </p>
+                    </div>
                   </div>
 
                   <h3 className="text-xl font-display font-bold text-ada-text mb-4">
-                    {contenidos.length > 0 ? contenidos[0].titulo : 'Introducción'}
+                    {contenidos.length > 0 ? contenidos[0].titulo : 'Introduccion'}
                   </h3>
                   <p className="text-base text-ada-text leading-relaxed whitespace-pre-line">
                     {contenidos.length > 0
                       ? contenidos[0].contenido
-                      : 'El contenido para esta competencia aún no está disponible.'}
+                      : 'El contenido para esta competencia aun no esta disponible.'}
                   </p>
                 </div>
 
-                {/* Adi Te Acompaña (Sidebar de ayuda) */}
                 <div className="bg-ada-info-bg rounded-3xl p-6 border border-ada-info/20 shadow-sm flex flex-col justify-between relative overflow-hidden h-fit">
-
-                  {/* Decoración de fondo */}
                   <div className="absolute -top-10 -right-10 w-32 h-32 bg-ada-info opacity-10 rounded-full blur-2xl"></div>
 
                   <div className="relative z-10">
@@ -157,18 +161,18 @@ export default function ContenidoEducativo() {
                     </div>
 
                     <blockquote className="text-ada-info-text font-medium text-sm mb-6 bg-white/60 p-5 rounded-2xl border border-white">
-                      «Lee la situación y piensa: ¿qué harías tú?»
+                      Lee la situacion y piensa: que harias tu?
                     </blockquote>
 
                     <p className="text-xs font-bold text-ada-info-text/80 mb-6 uppercase tracking-wider">
-                      Cuando estés lista, elige una actividad para practicar.
+                      Cuando estes lista, elige una actividad para practicar.
                     </p>
                   </div>
 
                   <div className="relative z-10 space-y-3">
                     {minijuegos.length === 0 && (
                       <p className="text-xs text-ada-info-text/70 font-bold text-center">
-                        Todavía no hay minijuegos para esta competencia.
+                        Todavia no hay minijuegos para esta competencia.
                       </p>
                     )}
                     {minijuegos.map((minijuego) => (
@@ -177,7 +181,7 @@ export default function ContenidoEducativo() {
                         onClick={() => handleIrAlMinijuego(minijuego)}
                         className="w-full py-3.5 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-sm rounded-xl shadow-md focus:ring-2 focus:ring-ada-purple-light transition-all"
                       >
-                        🎮 {minijuego.titulo}
+                        {minijuego.titulo}
                       </button>
                     ))}
                   </div>
@@ -188,7 +192,7 @@ export default function ContenidoEducativo() {
 
           {!cargando && !error && competencias.length === 0 && (
             <div className="bg-ada-bg-secondary p-6 rounded-2xl text-center">
-              <p className="text-ada-text-secondary font-display font-medium">Esta unidad aún no tiene competencias registradas.</p>
+              <p className="text-ada-text-secondary font-display font-medium">Esta unidad aun no tiene competencias registradas.</p>
             </div>
           )}
         </div>

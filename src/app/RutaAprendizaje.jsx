@@ -95,7 +95,9 @@ export default function RutaAprendizaje() {
 
   const handleEntrarUnidad = (unidad) => {
     if (unidad.bloqueada) return;
-    navigate(`/contenido/${grado}`, { state: { idUnidad: unidad.idunidad, tituloUnidad: unidad.titulo, grado } });
+    navigate(`/contenido/${grado}/${unidad.idunidad}`, {
+      state: { tituloUnidad: unidad.titulo, grado },
+    });
   };
 
   return (

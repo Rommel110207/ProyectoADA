@@ -33,6 +33,7 @@ export default function AppRouter() {
         <Route path="/inicio" element={<RutaAprendizaje />} />
 
         {/* Contenidos y Actividades */}
+        <Route path="/contenido/:grado/:idUnidad" element={<ContenidoEducativo />} />
         <Route path="/contenido/:grado" element={<ContenidoEducativo />} />
         <Route path="/contenido-educativo" element={<ContenidoEducativo />} />
         <Route path="/contenido" element={<ContenidoEducativo />} />
