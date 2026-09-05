@@ -259,7 +259,6 @@ export default function ParejasDerechos({ onFinalizar }) {
               const rightDef = connectedRightId ? RIGHTS.find(r => r.id === connectedRightId) : null;
               const connectedColor = rightDef ? rightDef.lineColor : '#0D9488';
               
-              const isSelected = !!selected;
               const isConnected = !!connectedRightId;
 
               return (
