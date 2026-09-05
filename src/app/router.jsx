@@ -6,7 +6,7 @@ import Registro from './registro';
 import SeleccionGrado from './seleccionGrado';
 import RutaAprendizaje from './RutaAprendizaje';
 import ContenidoEducativo from './ContenidoEducativo';
-import MiniJuego from './miniJuego';
+import GameLayout from '../components/layout/GameLayout';
 import ResultadoActividad from './resultadoActividad';
 import PerfilProgreso from './perfilProgreso';
 import PanelDocente from './panelDocente';
@@ -27,17 +27,21 @@ export default function AppRouter() {
 
         {/* 3. Flujo Estudiante y Grados */}
         <Route path="/seleccionGrado" element={<SeleccionGrado />} />
+        <Route path="/ruta-aprendizaje/:grado" element={<RutaAprendizaje />} />
         <Route path="/rutaAprendizaje" element={<RutaAprendizaje />} />
         <Route path="/ruta" element={<RutaAprendizaje />} />
         <Route path="/inicio" element={<RutaAprendizaje />} />
 
         {/* Contenidos y Actividades */}
+        <Route path="/contenido/:grado/:idUnidad" element={<ContenidoEducativo />} />
+        <Route path="/contenido/:grado" element={<ContenidoEducativo />} />
         <Route path="/contenido-educativo" element={<ContenidoEducativo />} />
         <Route path="/contenido" element={<ContenidoEducativo />} />
         <Route path="/aprendizaje" element={<ContenidoEducativo />} />
 
-        <Route path="/miniJuego" element={<MiniJuego />} />
-        <Route path="/minijuego" element={<MiniJuego />} />
+        <Route path="/miniJuego" element={<GameLayout />} />
+        <Route path="/minijuego" element={<GameLayout />} />
+        <Route path="/juegos/:grado/:juegoId" element={<GameLayout />} />
         <Route path="/resultadoActividad" element={<ResultadoActividad />} />
 
         <Route path="/perfil" element={<PerfilProgreso />} />

@@ -2,17 +2,30 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { supabase } from '../lib/supabaseClient';
-import { obtenerProgresoEstudiante, obtenerInsigniasEstudiante } from '../features/progress/progressService';
+import { obtenerInsigniasEstudiante } from '../features/progress/progressService';
+import { normalizarGrado } from '../utils/grados';
 
 export default function PerfilProgreso() {
   const navigate = useNavigate();
   const [cargando, setCargando] = useState(true);
   const [perfilBD, setPerfilBD] = useState(null);
   const [usuarioAuth, setUsuarioAuth] = useState(null);
-  const [progreso, setProgreso] = useState([]);
   const [insignias, setInsignias] = useState([]);
+  const [puntosLocales, setPuntosLocales] = useState(0);
+  const [insigniasLocales, setInsigniasLocales] = useState([]);
+  const [completadasLocales, setCompletadasLocales] = useState(0);
 
   useEffect(() => {
+    setPuntosLocales(Number(localStorage.getItem('ada_puntos')) || 0);
+    setCompletadasLocales(Number(localStorage.getItem('ada_completadas')) || 0);
+
+    try {
+      const insigniasGuardadas = JSON.parse(localStorage.getItem('ada_insignias') || '[]');
+      setInsigniasLocales(Array.isArray(insigniasGuardadas) ? insigniasGuardadas : []);
+    } catch {
+      setInsigniasLocales([]);
+    }
+
     async function CargarPerfilCompleto() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -26,12 +39,8 @@ export default function PerfilProgreso() {
 
           if (data) setPerfilBD(data);
 
-          const [progresoData, insigniasData] = await Promise.allSettled([
-            obtenerProgresoEstudiante(),
-            obtenerInsigniasEstudiante(),
-          ]);
+          const [insigniasData] = await Promise.allSettled([obtenerInsigniasEstudiante()]);
 
-          if (progresoData.status === 'fulfilled') setProgreso(progresoData.value);
           if (insigniasData.status === 'fulfilled') setInsignias(insigniasData.value);
         }
       } catch (err) {
@@ -54,15 +63,16 @@ export default function PerfilProgreso() {
     || usuarioAuth?.user_metadata?.grado
     || localStorage.getItem('ada_grado')
     || '4.º Grado (Primaria)';
+  const gradoRuta = normalizarGrado(gradoMostrado) || '4to';
 
   const regionMostrada = perfilBD?.region
     || usuarioAuth?.user_metadata?.region
     || 'Jinotega';
 
   // Estadísticas reales: suma de progresoestudiante y conteo de insigniaobtenida
-  const puntosMostrados = progreso.reduce((total, p) => total + (p.mejorpuntaje || 0), 0);
-  const insigniasMostradas = insignias.length;
-  const actividadesCompletadas = progreso.filter((p) => p.fechacompletado).length;
+  const puntosMostrados = puntosLocales;
+  const insigniasMostradas = insigniasLocales.length;
+  const actividadesCompletadas = completadasLocales;
   const avanceMostrado = actividadesCompletadas > 0
     ? `${actividadesCompletadas} actividad${actividadesCompletadas === 1 ? '' : 'es'} completada${actividadesCompletadas === 1 ? '' : 's'}`
     : 'Aún sin actividades completadas';
@@ -86,7 +96,7 @@ export default function PerfilProgreso() {
         <header className="flex justify-between items-center pb-6 border-b border-ada-bg-secondary mb-8">
           <img src={logoHorizontal} alt="ADA Logo" className="h-9 w-auto object-contain" />
           <button
-            onClick={() => navigate('/rutaAprendizaje')}
+            onClick={() => navigate(`/ruta-aprendizaje/${gradoRuta}`)}
             className="text-ada-text-secondary hover:text-ada-purple font-display font-bold text-sm transition-colors"
           >
             ← Inicio
@@ -156,7 +166,7 @@ export default function PerfilProgreso() {
             <p className="text-ada-bg-secondary text-sm font-medium">Completa más lecciones para aumentar tu nivel.</p>
           </div>
           <button
-            onClick={() => navigate('/rutaAprendizaje')}
+            onClick={() => navigate(`/ruta-aprendizaje/${gradoRuta}`)}
             className="z-10 bg-ada-yellow hover:bg-ada-warning text-ada-warning-text font-display font-black px-8 py-4 rounded-xl transition-all w-full md:w-auto whitespace-nowrap shadow-md focus:ring-2 focus:ring-ada-yellow"
           >
             Continuar actividad

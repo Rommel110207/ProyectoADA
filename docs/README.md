@@ -43,6 +43,7 @@ ADA sustituye la lectura pasiva y memorística por **minijuegos, retos conceptua
 | Diseño | Figma |
 | Gestión | Trello |
 
+
 ### Tecnologías diferidas
 
 Estas herramientas no se instalan al inicio del proyecto:
@@ -84,7 +85,7 @@ cd ProyectoADA
 npm install
 
 # 4. Instala React Router
-npm install react-router-dom 
+npm install react-router-dom
 
 # 5. Instala Tailwind CSS v3 y herramientas necesarias para procesar estilos.
 npm install -D tailwindcss@3 postcss autoprefixer

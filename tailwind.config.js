@@ -9,26 +9,26 @@ export default {
       colors: {
         ada: {
           // Paleta principal oficial
-          purple: '#5B2DBD',
-          'purple-light': '#7C4DFF',
-          'purple-hover': '#46248E',
-          'purple-pressed': '#2A1560',
+          purple: '#5B46E0',
+          'purple-light': '#8B7CF0',
+          'purple-hover': '#4A36C4',
+          'purple-pressed': '#3929A1',
           'purple-disabled': '#ECEAFD',
           teal: '#18AFA5',
           'teal-accessible': '#087A75',
-          yellow: '#FFC857',
+          yellow: '#F59E0B',
           night: '#202033',
 
           // Fondos y textos
-          bg: '#F5F4FE',
-          'bg-secondary': '#ECEAFD',
+          bg: '#F8F9FD',
+          'bg-secondary': '#EEF0F6',
           text: '#202033',
           'text-secondary': '#6B667A',
 
           // Estados semánticos de la guía
-          success: '#237A45',
-          'success-bg': '#E8F7EE',
-          'success-text': '#176B3A',
+          success: '#10B981',
+          'success-bg': '#ECFDF5',
+          'success-text': '#047857',
 
           error: '#C9363E',
           'error-bg': '#FDECEC',

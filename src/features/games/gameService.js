@@ -1,7 +1,6 @@
 import { supabase } from '../../lib/supabaseClient';
 
-// Obtiene el minijuego para conocer su TipoMecanica real cuando se recarga
-// la pantalla y ya no existe location.state.
+// Obtiene los metadatos del minijuego cuando se entra desde la ruta o se recarga la pagina.
 export const obtenerMinijuegoPorId = async (idMinijuego) => {
     const { data, error } = await supabase
         .from('minijuego')

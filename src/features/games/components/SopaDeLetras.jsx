@@ -8,6 +8,12 @@ const DIRECCIONES = [
   { fila: 1, col: 1 },
 ];
 
+const DATOS_POR_DEFECTO = {
+  titulo: 'Sopa de letras: derechos y valores',
+  palabras: ['RESPETO', 'IGUALDAD', 'DIGNIDAD', 'DERECHO', 'DIALOGO'],
+  tamanoGrid: 8,
+};
+
 const obtenerTextoReactivo = (reactivo) => (
   reactivo?.textopregunta ||
   reactivo?.enunciado ||
@@ -88,18 +94,37 @@ const coincideUbicacion = (seleccion, celdas) => (
   mismaSecuencia(seleccion, [...celdas].reverse())
 );
 
-export default function SopaDeLetras({ idMinijuego, reactivosBD, onFinalizar }) {
+export default function SopaDeLetras({ datos, idMinijuego, reactivosBD, onFinalizar }) {
   const palabras = useMemo(() => {
-    const valores = (reactivosBD || [])
-      .map((reactivo) => normalizarPalabra(obtenerTextoReactivo(reactivo)))
-      .filter(Boolean);
+    const origen = reactivosBD?.length
+      ? reactivosBD.map((reactivo) => obtenerTextoReactivo(reactivo))
+      : (datos?.palabras || DATOS_POR_DEFECTO.palabras);
+
+    const valores = origen.map(normalizarPalabra).filter(Boolean);
     return [...new Set(valores)];
+  }, [datos, reactivosBD]);
+
+  // Puntaje real por palabra: debe coincidir con el maximo que valida registrar_resultado_minijuego.
+  const puntajePorPalabra = useMemo(() => {
+    const mapa = {};
+    (reactivosBD || []).forEach((reactivo) => {
+      const palabra = normalizarPalabra(obtenerTextoReactivo(reactivo));
+      if (palabra) mapa[palabra] = Number(reactivo.puntaje) || 10;
+    });
+    return mapa;
   }, [reactivosBD]);
+
+  const puntajeMaximo = useMemo(
+    () => Object.values(puntajePorPalabra).reduce((suma, valor) => suma + valor, 0) || 100,
+    [puntajePorPalabra]
+  );
+
+  const titulo = datos?.titulo || 'Sopa de letras';
 
   const tamanoGrid = useMemo(() => {
     const palabraMasLarga = Math.max(...palabras.map((p) => p.length), 0);
-    return Math.max(8, palabraMasLarga);
-  }, [palabras]);
+    return Math.max(datos?.tamanoGrid || DATOS_POR_DEFECTO.tamanoGrid, palabraMasLarga);
+  }, [datos, palabras]);
 
   const [grid, setGrid] = useState([]);
   const [ubicaciones, setUbicaciones] = useState([]);
@@ -107,6 +132,7 @@ export default function SopaDeLetras({ idMinijuego, reactivosBD, onFinalizar }) 
   const [encontradas, setEncontradas] = useState([]);
   const [juegoTerminado, setJuegoTerminado] = useState(false);
   const [puntos, setPuntos] = useState(0);
+  const [finalizando, setFinalizando] = useState(false);
 
   useEffect(() => {
     if (palabras.length === 0) return;
@@ -151,9 +177,10 @@ export default function SopaDeLetras({ idMinijuego, reactivosBD, onFinalizar }) 
     ));
 
     if (palabraValida) {
-      setEncontradas((prev) => [...prev, palabraValida.palabra]);
+      const nuevasEncontradas = [...encontradas, palabraValida.palabra];
+      setEncontradas(nuevasEncontradas);
+      setPuntos((prev) => prev + (puntajePorPalabra[palabraValida.palabra] ?? 10));
       setSeleccion([]);
-      setPuntos((prev) => prev + 10);
       return;
     }
 
@@ -161,24 +188,28 @@ export default function SopaDeLetras({ idMinijuego, reactivosBD, onFinalizar }) 
   };
 
   const finalizarJuego = async () => {
+    if (finalizando) return;
+
+    setFinalizando(true);
     try {
-      const res = await registrarResultadoMinijuego(idMinijuego, puntos);
-      setJuegoTerminado(true);
-      if (onFinalizar) {
-        onFinalizar({
-          puntos,
-          completado: res?.completado,
-          insignia: res?.completado ? (res?.nombre_insignia || null) : null,
-        });
-      }
+      const res = idMinijuego
+        ? await registrarResultadoMinijuego(idMinijuego, puntos)
+        : null;
+
+      onFinalizar?.({
+        puntos,
+        completado: res?.completado ?? puntos >= Math.ceil(puntajeMaximo * 0.6),
+        insignia: res?.completado ? (res?.nombre_insignia || null) : null,
+      });
     } catch (error) {
-      console.error('Error guardando el resultado final', error);
-      setJuegoTerminado(true);
-      if (onFinalizar) onFinalizar({ puntos, completado: false });
+      console.error('Error guardando sopa de letras', error);
+      onFinalizar?.({ puntos, completado: puntos >= Math.ceil(puntajeMaximo * 0.6) });
+    } finally {
+      setFinalizando(false);
     }
   };
 
-  if (!reactivosBD || reactivosBD.length === 0) {
+  if (palabras.length === 0) {
     return <div className="p-4 bg-amber-50 rounded-xl text-amber-800">Cargando palabras del servidor...</div>;
   }
 
@@ -189,15 +220,15 @@ export default function SopaDeLetras({ idMinijuego, reactivosBD, onFinalizar }) 
   if (juegoTerminado) {
     return (
       <div className="flex flex-col items-center justify-center p-8 bg-slate-50 rounded-3xl min-h-[400px]">
-        <h2 className="text-4xl font-black text-indigo-600 mb-6 text-center">¡Felicidades! 🎉</h2>
+        <h2 className="text-4xl font-black text-indigo-600 mb-6 text-center">Felicidades</h2>
         <p className="text-xl font-bold text-slate-700 mb-8 text-center">Has encontrado todas las palabras.</p>
-        <div className="text-6xl mb-8">🌟⭐🌟</div>
         <div className="text-2xl font-bold text-emerald-600 mb-8">Puntos: {puntos}</div>
         <button
           onClick={finalizarJuego}
-          className="py-4 px-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xl font-bold shadow-lg transition-colors"
+          disabled={finalizando}
+          className="py-4 px-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xl font-bold shadow-lg transition-colors disabled:cursor-not-allowed disabled:bg-slate-300"
         >
-          Continuar ➡️
+          {finalizando ? 'Guardando...' : 'Continuar'}
         </button>
       </div>
     );
@@ -205,7 +236,7 @@ export default function SopaDeLetras({ idMinijuego, reactivosBD, onFinalizar }) 
 
   return (
     <div className="flex flex-col items-center p-6 bg-slate-50 rounded-3xl">
-      <h2 className="text-3xl font-black text-indigo-600 mb-6 text-center">🔍 Sopa de Letras</h2>
+      <h2 className="text-3xl font-black text-indigo-600 mb-6 text-center">{titulo}</h2>
 
       <div className="mb-6 flex flex-col items-center w-full max-w-md">
         <div className="flex justify-between w-full mb-4 px-4">
@@ -240,7 +271,7 @@ export default function SopaDeLetras({ idMinijuego, reactivosBD, onFinalizar }) 
             onClick={() => setSeleccion([])}
             className="mb-6 py-2 px-6 bg-rose-100 hover:bg-rose-200 text-rose-600 font-bold rounded-xl transition-colors"
           >
-            ❌ Borrar selección
+            Borrar selección
           </button>
         )}
       </div>

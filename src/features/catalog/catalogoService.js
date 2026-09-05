@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabaseClient';
+import { normalizarGrado } from '../../utils/grados';
 
 // Lista de grupos, para que el administrador elija a cuál asignar un estudiante al aprobarlo
 export const obtenerGrupos = async () => {
@@ -22,13 +23,38 @@ export const obtenerGrados = async () => {
     return data;
 };
 
+export const obtenerIdGradoPorClave = async (grado) => {
+    const gradoNormalizado = normalizarGrado(grado);
+    if (!gradoNormalizado) return null;
+
+    const grados = await obtenerGrados();
+    const gradoEncontrado = grados.find((item) => normalizarGrado(item.nombregrado) === gradoNormalizado);
+    return gradoEncontrado?.idgrado || null;
+};
+
 // Unidades de un grado, en el orden en que deben cursarse
-export const obtenerUnidadesPorGrado = async (idGrado) => {
+export const obtenerUnidadesPorGrado = async (grado) => {
+    const gradoNormalizado = normalizarGrado(grado);
+    const idGrado = gradoNormalizado ? await obtenerIdGradoPorClave(gradoNormalizado) : null;
+
+    if (!idGrado) return [];
+
     const { data, error } = await supabase
         .from('unidad')
         .select('idunidad, titulo, orden')
         .eq('idgrado', idGrado)
         .order('orden', { ascending: true });
+
+    if (error) throw error;
+    return data;
+};
+
+export const obtenerUnidadPorId = async (idUnidad) => {
+    const { data, error } = await supabase
+        .from('unidad')
+        .select('idunidad, titulo, orden')
+        .eq('idunidad', idUnidad)
+        .single();
 
     if (error) throw error;
     return data;
