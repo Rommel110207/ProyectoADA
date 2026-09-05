@@ -33,7 +33,6 @@ import CompletarHistoria from './components/5to/CompletarHistoria';
 import DibujaHeroina from './components/5to/DibujaHeroina';
 import MemoriaComplementariedad from './components/5to/MemoriaComplementariedad';
 import RuletaSaber5to from './components/5to/RuletaSaber5to';
-import ParejasDerechos from './components/5to/ParejasDerechos';
 
 /* =========================================================
    6.º GRADO
@@ -119,7 +118,7 @@ export const JUEGOS_REGISTRO = {
 
     'ruleta-saber-5to': RuletaSaber5to,
 
-    'parejas-derechos': ParejasDerechos,
+    'parejas-derechos': EmparejarConceptos,
     'sopa-de-derechos': SopaDeLetras,
     'sopa-derechos': SopaDeLetras,
 

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiIdea from '../assets/adi_idea.svg';
 
-import { obtenerGrados } from '../features/catalog/catalogoService';
+import { obtenerGrados, obtenerMiGrupo } from '../features/catalog/catalogoService';
 import { obtenerPerfilUsuario, obtenerUsuarioActual } from '../features/auth/authService';
 import { normalizarGrado } from '../utils/grados';
 
@@ -28,6 +28,10 @@ export default function SeleccionGrado() {
   const [error, setError] = useState('');
 
   const [aviso, setAviso] = useState('');
+
+  const [verificandoAsignacion, setVerificandoAsignacion] = useState(true);
+
+  const [miGrupoEstudiante, setMiGrupoEstudiante] = useState(null);
 
 
   /* USUARIO */
@@ -121,6 +125,88 @@ export default function SeleccionGrado() {
     cargarGrados();
 
   }, []);
+
+
+
+  /* ======================================================
+     SI EL ESTUDIANTE YA TIENE GRUPO ASIGNADO,
+     SALTAR DIRECTO A SU GRADO REAL (no puede elegir otro)
+  ====================================================== */
+
+  useEffect(() => {
+
+    const verificarAsignacion = async () => {
+
+      try {
+
+        const { user } = await obtenerUsuarioActual();
+        if (!user) return;
+
+        const { data: perfil } = await obtenerPerfilUsuario(user.id);
+        if (perfil?.tipousuario !== 'ESTUDIANTE') return;
+
+        const miGrupo = await obtenerMiGrupo();
+        if (!miGrupo?.grado) return; // aun sin grupo asignado: puede seguir usando el selector
+
+        // ══════════════════════════════════════════════════════════════
+        // OPCIÓN 1: saltar directo a su grado, sin mostrar el selector.
+        // Descomenta este bloque (y comenta la OPCIÓN 2 de abajo) para volver a este comportamiento.
+        // ══════════════════════════════════════════════════════════════
+        // localStorage.setItem('ada_grado', miGrupo.grado);
+        // if (miGrupo.idGrado) {
+        //   localStorage.setItem('ada_idgrado', String(miGrupo.idGrado));
+        // }
+        // navigate(`/ruta-aprendizaje/${miGrupo.grado}`, {
+        //   replace: true,
+        //   state: { idGrado: miGrupo.idGrado, nombreGrado: miGrupo.nombreGrado },
+        // });
+
+        // ══════════════════════════════════════════════════════════════
+        // OPCIÓN 2 (activa): mostrar el panel normal, pero con su grado
+        // ya preseleccionado y los demás bloqueados (ver esGradoHabilitado
+        // y el efecto de preselección más abajo).
+        // ══════════════════════════════════════════════════════════════
+        setMiGrupoEstudiante(miGrupo);
+
+      } catch (err) {
+
+        console.error('Error verificando grupo asignado:', err);
+
+      } finally {
+
+        setVerificandoAsignacion(false);
+
+      }
+
+    };
+
+    verificarAsignacion();
+
+  }, [navigate]);
+
+
+
+  /* ======================================================
+     PRESELECCIONAR EL GRADO REAL DEL ESTUDIANTE
+     (una vez que ya sabemos su grupo y ya cargó la lista de grados,
+     esto reemplaza la preselección por defecto de "4.º" de arriba)
+  ====================================================== */
+
+  useEffect(() => {
+
+    if (!miGrupoEstudiante?.idGrado) return;
+    if (grados.length === 0) return;
+
+    const gradoAsignado =
+      grados.find(
+        (grado) => grado.idgrado === miGrupoEstudiante.idGrado
+      );
+
+    if (gradoAsignado) {
+      setGradoSeleccionado(gradoAsignado);
+    }
+
+  }, [grados, miGrupoEstudiante]);
 
 
 
@@ -408,9 +494,30 @@ export default function SeleccionGrado() {
       );
 
 
-    return [4, 5, 6].includes(
-      numero
-    );
+    if (
+      ![4, 5, 6].includes(
+        numero
+      )
+    ) {
+      return false;
+    }
+
+
+    // Si el estudiante ya tiene un grupo asignado por su docente/admin,
+    // solo ese grado queda habilitado; los otros de primaria se bloquean.
+    if (
+      miGrupoEstudiante?.idGrado
+    ) {
+
+      return (
+        grado.idgrado ===
+        miGrupoEstudiante.idGrado
+      );
+
+    }
+
+
+    return true;
 
   };
 
@@ -433,7 +540,9 @@ export default function SeleccionGrado() {
       ) {
 
         setAviso(
-          'Esta sección estará disponible en próximas actualizaciones.'
+          miGrupoEstudiante?.idGrado
+            ? 'Tu docente ya te asignó a otro grado. No puedes cambiarlo desde aquí.'
+            : 'Esta sección estará disponible en próximas actualizaciones.'
         );
 
         return;
@@ -1220,7 +1329,7 @@ export default function SeleccionGrado() {
 
 
         {
-          cargando
+          (cargando || verificandoAsignacion)
             ? (
 
               <div
@@ -1326,6 +1435,11 @@ export default function SeleccionGrado() {
                                 ?.idgrado ===
                               grado.idgrado;
 
+                            const bloqueado =
+                              !esGradoHabilitado(
+                                grado
+                              );
+
 
                             return (
 
@@ -1352,16 +1466,22 @@ export default function SeleccionGrado() {
                                   shadow-sm
 
                                   ${
-                                    seleccionado
+                                    bloqueado
                                       ? `
-                                          bg-ada-purple-disabled
-                                          border-ada-purple
-                                        `
-                                      : `
-                                          bg-white
+                                          bg-gray-50
                                           border-transparent
-                                          hover:border-ada-purple/40
+                                          opacity-50
                                         `
+                                      : seleccionado
+                                        ? `
+                                            bg-ada-purple-disabled
+                                            border-ada-purple
+                                          `
+                                        : `
+                                            bg-white
+                                            border-transparent
+                                            hover:border-ada-purple/40
+                                          `
                                   }
                                 `}
                               >
@@ -1373,7 +1493,7 @@ export default function SeleccionGrado() {
                                     font-black
 
                                     ${
-                                      seleccionado
+                                      seleccionado && !bloqueado
                                         ? 'text-ada-purple'
                                         : 'text-ada-text'
                                     }
@@ -1396,7 +1516,43 @@ export default function SeleccionGrado() {
 
 
                                 {
-                                  seleccionado && (
+                                  bloqueado && (
+
+                                    <span
+                                      className="
+                                        absolute
+                                        top-3
+                                        right-3
+                                        text-ada-text-secondary
+                                      "
+                                    >
+                                      <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        className="w-4 h-4"
+                                        stroke="currentColor"
+                                      >
+                                        <rect
+                                          x="5"
+                                          y="10"
+                                          width="14"
+                                          height="10"
+                                          rx="2"
+                                          strokeWidth="2"
+                                        />
+                                        <path
+                                          d="M8 10V7a4 4 0 118 0v3"
+                                          strokeWidth="2"
+                                        />
+                                      </svg>
+                                    </span>
+
+                                  )
+                                }
+
+
+                                {
+                                  seleccionado && !bloqueado && (
 
                                     <span
                                       className="

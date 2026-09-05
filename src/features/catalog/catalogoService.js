@@ -23,6 +23,24 @@ export const obtenerGrados = async () => {
     return data;
 };
 
+// Grupo/grado real del estudiante autenticado (la BD lo resuelve via auth.uid(),
+// nunca se le puede pedir el grupo de otra persona). Null si no tiene grupo asignado.
+export const obtenerMiGrupo = async () => {
+    const { data, error } = await supabase.rpc('obtener_mi_grupo');
+
+    if (error) throw error;
+    const fila = Array.isArray(data) ? data[0] : data;
+    if (!fila) return null;
+
+    return {
+        idGrupo: fila.idgrupo,
+        nombreGrupo: fila.nombregrupo,
+        idGrado: fila.idgrado,
+        nombreGrado: fila.nombregrado,
+        grado: normalizarGrado(fila.nombregrado),
+    };
+};
+
 export const obtenerIdGradoPorClave = async (grado) => {
     const gradoNormalizado = normalizarGrado(grado);
     if (!gradoNormalizado) return null;

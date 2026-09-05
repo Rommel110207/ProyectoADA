@@ -10,7 +10,8 @@ import adiSaludando from '../assets/adi_saludando.svg';
 
 import {
   obtenerPerfilUsuario,
-  obtenerUsuarioActual
+  obtenerUsuarioActual,
+  verificarAccesoGrado
 } from '../features/auth/authService';
 
 import {
@@ -151,6 +152,20 @@ export default function RutaAprendizaje() {
             setPerfil(perfilData);
           }
 
+        }
+
+
+
+        /* ==============================================
+           UN ESTUDIANTE SOLO PUEDE VER SU PROPIO GRADO
+           (bloquea entrar por URL a otro grado que no es el suyo)
+        ============================================== */
+
+        const accesoGrado = await verificarAccesoGrado(grado);
+
+        if (!accesoGrado.permitido) {
+          navigate(`/ruta-aprendizaje/${accesoGrado.gradoCorrecto}`, { replace: true });
+          return;
         }
 
 
@@ -1765,31 +1780,33 @@ function VistaGeneral({
         >
 
           <div
-            className="
-              w-24
-              h-24
-              shrink-0
-              rounded-full
-              border-[10px]
-              border-ada-purple-disabled
-              flex
-              items-center
-              justify-center
-            "
-          >
-
-            <span
-              className="
-                text-xl
-                font-display
-                font-black
-                text-ada-purple
-              "
-            >
-              {resumen.porcentaje}%
-            </span>
-
-          </div>
+  className="
+    relative
+    w-24
+    h-24
+    shrink-0
+    rounded-full
+  "
+  style={{
+    background: `conic-gradient(#5B46E0 ${Math.min(100, Math.max(0, resumen.porcentaje || 0)) * 3.6}deg, #ECEAFD 0deg)`,
+  }}
+>
+  <div
+    className="
+      absolute
+      inset-[10px]
+      rounded-full
+      bg-white
+      flex
+      items-center
+      justify-center
+    "
+  >
+    <span className="text-xl font-display font-black text-ada-purple">
+      {resumen.porcentaje}%
+    </span>
+  </div>
+</div>
 
 
           <div className="flex-1">

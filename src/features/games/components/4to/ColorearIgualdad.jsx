@@ -304,3 +304,5 @@ export default function ColorearIgualdad({ idMinijuego, onFinalizar }) {
     </div>
   );
 }
+
+ColorearIgualdad.pantallaCompleta = true;
