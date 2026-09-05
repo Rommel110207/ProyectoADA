@@ -894,7 +894,6 @@ Esto permite mantener el README enfocado principalmente en el producto y su func
 | **Liliana Pérez** | Mercadóloga |
 | **Dannia Pérez** | Diseño y Desarrollo |
 | **Willian Pérez** | Desarrollo |
-| **Rommel Muñoz** | Desarrollo |
 
 
 
