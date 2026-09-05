@@ -18,7 +18,8 @@ import {
 
 import {
   limpiarCorreo,
-  correoValido
+  correoValido,
+  traducirError
 } from '../utils/sanitizacion';
 
 
@@ -511,15 +512,8 @@ export default function Login() {
 
     } catch (err) {
 
-      console.error(
-        'Error al iniciar sesión:',
-        err
-      );
-
-
       setError(
-        err.message ||
-        'Error al iniciar sesión. Revisa tus credenciales.'
+        traducirError(err, 'Error al iniciar sesión. Revisa tus credenciales.')
       );
 
 
