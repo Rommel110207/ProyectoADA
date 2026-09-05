@@ -570,7 +570,7 @@ export default function PerfilProgreso() {
     setMenuAbierto(false);
 
     navigate(
-      '/perfil'
+      '/perfil-usuario'
     );
 
   };
