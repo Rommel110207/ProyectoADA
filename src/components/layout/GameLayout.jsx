@@ -42,7 +42,7 @@ export default function GameLayout({ children }) {
   useEffect(() => {
     async function cargarDatos() {
       if (!idMinijuego && !esRutaNueva) {
-        setError('No se identifico el minijuego. Vuelve a la Ruta de Aprendizaje.');
+        setError('No se identificó el minijuego. Vuelve a la Ruta de Aprendizaje.');
         setCargando(false);
         return;
       }
@@ -152,7 +152,7 @@ export default function GameLayout({ children }) {
                 <div className="py-8 text-center">
                   <span className="mb-4 block text-5xl">{aprobado ? 'Completado' : 'Reintenta'}</span>
                   <h2 className="text-3xl font-bold">{aprobado ? 'Excelente trabajo' : 'Casi lo logras'}</h2>
-                  <p className="mx-auto mt-2 max-w-md text-gray-500">{aprobado ? 'Actividad superada con exito.' : `Obtuviste ${puntosGuardados} puntos. Necesitas al menos el 80% para completar la actividad.`}</p>
+                  <p className="mx-auto mt-2 max-w-md text-gray-500">{aprobado ? 'Actividad superada con éxito.' : `Obtuviste ${puntosGuardados} puntos. Necesitas al menos el 60% para completar la actividad.`}</p>
                   <p className="my-6 text-2xl font-bold text-[#F59E0B]">+{puntosGuardados} pts</p>
                   <button onClick={aprobado ? () => navigate(`/ruta-aprendizaje/${gradoActual}`) : reintentar} className="rounded-xl bg-[#5B46E0] px-6 py-3 font-bold text-white hover:bg-[#4A36C4]">{aprobado ? 'Volver a la ruta' : 'Reintentar'}</button>
                 </div>

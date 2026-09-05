@@ -38,7 +38,7 @@ export default function ContenidoEducativo() {
 
   useEffect(() => {
     if (!idUnidad) {
-      setError('No se selecciono ninguna unidad. Vuelve a la Ruta de Aprendizaje.');
+      setError('No se seleccionó ninguna unidad. Vuelve a la Ruta de Aprendizaje.');
       setCargando(false);
       return;
     }
@@ -92,7 +92,7 @@ export default function ContenidoEducativo() {
           onClick={() => navigate(-1)}
           className="text-sm font-display font-bold text-ada-text-secondary hover:text-ada-purple transition-colors"
         >
-          Volver a la ruta
+          ← Volver a la ruta
         </button>
       </header>
 
@@ -129,7 +129,7 @@ export default function ContenidoEducativo() {
                     <div className="relative z-10 flex flex-col items-center text-center px-6">
                       <img
                         src={adiGuia}
-                        alt="Adi acompana la leccion"
+                        alt="Adi acompaña la lección"
                         className="w-28 h-auto object-contain mb-4 drop-shadow-md" />
                       <p className="text-sm font-display font-bold text-ada-purple">
                         Lee, reflexiona y luego practica con una actividad.
@@ -138,12 +138,12 @@ export default function ContenidoEducativo() {
                   </div>
 
                   <h3 className="text-xl font-display font-bold text-ada-text mb-4">
-                    {contenidos.length > 0 ? contenidos[0].titulo : 'Introduccion'}
+                    {contenidos.length > 0 ? contenidos[0].titulo : 'Introducción'}
                   </h3>
                   <p className="text-base text-ada-text leading-relaxed whitespace-pre-line">
                     {contenidos.length > 0
                       ? contenidos[0].contenido
-                      : 'El contenido para esta competencia aun no esta disponible.'}
+                      : 'El contenido para esta competencia aún no está disponible.'}
                   </p>
                 </div>
 
@@ -161,18 +161,18 @@ export default function ContenidoEducativo() {
                     </div>
 
                     <blockquote className="text-ada-info-text font-medium text-sm mb-6 bg-white/60 p-5 rounded-2xl border border-white">
-                      Lee la situacion y piensa: que harias tu?
+                      «Lee la situación y piensa: ¿qué harías tú?»
                     </blockquote>
 
                     <p className="text-xs font-bold text-ada-info-text/80 mb-6 uppercase tracking-wider">
-                      Cuando estes lista, elige una actividad para practicar.
+                      Cuando estés lista, elige una actividad para practicar.
                     </p>
                   </div>
 
                   <div className="relative z-10 space-y-3">
                     {minijuegos.length === 0 && (
                       <p className="text-xs text-ada-info-text/70 font-bold text-center">
-                        Todavia no hay minijuegos para esta competencia.
+                        Todavía no hay minijuegos para esta competencia.
                       </p>
                     )}
                     {minijuegos.map((minijuego) => (
@@ -192,7 +192,7 @@ export default function ContenidoEducativo() {
 
           {!cargando && !error && competencias.length === 0 && (
             <div className="bg-ada-bg-secondary p-6 rounded-2xl text-center">
-              <p className="text-ada-text-secondary font-display font-medium">Esta unidad aun no tiene competencias registradas.</p>
+              <p className="text-ada-text-secondary font-display font-medium">Esta unidad aún no tiene competencias registradas.</p>
             </div>
           )}
         </div>
