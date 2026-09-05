@@ -30,6 +30,10 @@ import {
 
 import { supabase } from '../lib/supabaseClient';
 
+import {
+  limpiarTexto
+} from '../utils/sanitizacion';
+
 
 
 export default function PanelAdmin() {
@@ -505,14 +509,24 @@ export default function PanelAdmin() {
     setErrorGrupo('');
 
 
+    const nombreGrupoSeguro =
+      limpiarTexto(formGrupo.nombre, 60);
+
+    const idGradoNum =
+      Number(formGrupo.idGrado);
+
+    const idDocenteNum =
+      Number(formGrupo.idDocente);
+
+
     if (
-      !formGrupo.idGrado ||
-      !formGrupo.nombre.trim() ||
-      !formGrupo.idDocente
+      !nombreGrupoSeguro ||
+      !Number.isInteger(idGradoNum) ||
+      !Number.isInteger(idDocenteNum)
     ) {
 
       setErrorGrupo(
-        'Completa grado, nombre del grupo y docente.'
+        'Completa un grado, nombre de grupo válido y docente.'
       );
 
       return;
@@ -526,18 +540,11 @@ export default function PanelAdmin() {
 
       await crearGrupo({
 
-          nombre:
-            formGrupo.nombre.trim(),
+          nombre: nombreGrupoSeguro,
 
-          idGrado:
-            Number(
-              formGrupo.idGrado
-            ),
+          idGrado: idGradoNum,
 
-          idDocente:
-            Number(
-              formGrupo.idDocente
-            )
+          idDocente: idDocenteNum
 
         });
 
