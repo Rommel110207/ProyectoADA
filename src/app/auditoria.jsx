@@ -21,6 +21,10 @@ import {
 
 import { supabase } from '../lib/supabaseClient';
 
+import {
+  limpiarBusqueda
+} from '../utils/sanitizacion';
+
 
 
 export default function Auditoria() {
@@ -425,8 +429,7 @@ export default function Auditoria() {
     useMemo(() => {
 
       const texto =
-        busqueda
-          .trim()
+        limpiarBusqueda(busqueda)
           .toLowerCase();
 
 
