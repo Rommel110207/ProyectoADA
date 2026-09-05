@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import { registrarUsuario } from '../features/auth/authService';
+import { limpiarNombre, limpiarCorreo, correoValido } from '../utils/sanitizacion';
 
 export default function Registro() {
     const navigate = useNavigate();
@@ -17,7 +18,25 @@ export default function Registro() {
         e.preventDefault();
         setError('');
 
-        const { error } = await registrarUsuario({ email, password, nombre, tipoSolicitado });
+        const nombreSeguro = limpiarNombre(nombre);
+        const correoSeguro = limpiarCorreo(email);
+
+        if (!nombreSeguro || nombreSeguro.length < 2) {
+            setError('Ingresa un nombre completo válido.');
+            return;
+        }
+
+        if (!correoValido(correoSeguro)) {
+            setError('Ingresa un correo electrónico válido.');
+            return;
+        }
+
+        if (!password || password.length < 6) {
+            setError('La contraseña debe tener al menos 6 caracteres.');
+            return;
+        }
+
+        const { error } = await registrarUsuario({ email: correoSeguro, password, nombre: nombreSeguro, tipoSolicitado });
 
         if (error) {
             setError(error.message);
