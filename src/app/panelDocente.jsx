@@ -16,12 +16,23 @@ import {
 } from '../features/teacher/docenteService';
 
 import {
+  obtenerMinijuegosAdmin,
+  obtenerContenidosCurricularesAdmin
+} from '../features/admin/adminService';
+
+import {
   obtenerUsuarioActual
 } from '../features/auth/authService';
 
 import {
-  limpiarBusqueda
+  limpiarBusqueda,
+  traducirError
 } from '../utils/sanitizacion';
+
+import {
+  normalizarGrado
+} from '../utils/grados';
+
 
 
 export default function PanelDocente() {
@@ -2064,81 +2075,7 @@ export default function PanelDocente() {
         ================================================= */}
 
         {seccionActiva === 'recursos' && (
-
-          <>
-
-            <section className="mb-8">
-
-              <p
-                className="
-                  text-ada-purple
-                  font-display
-                  font-bold
-                "
-              >
-                Material educativo
-              </p>
-
-
-              <h1
-                className="
-                  text-3xl
-                  md:text-4xl
-                  font-display
-                  font-black
-                  mt-2
-                "
-              >
-                Recursos para tus clases
-              </h1>
-
-
-              <p
-                className="
-                  text-ada-text-secondary
-                  mt-2
-                "
-              >
-                Consulta los contenidos y actividades disponibles para acompañar a tus estudiantes.
-              </p>
-
-            </section>
-
-
-
-            <div
-              className="
-                grid
-                grid-cols-1
-                md:grid-cols-3
-                gap-6
-              "
-            >
-
-              <Recurso
-                titulo="Contenidos"
-                descripcion="Revisa los contenidos educativos disponibles por grado y unidad."
-                tipo="purple"
-              />
-
-
-              <Recurso
-                titulo="Actividades"
-                descripcion="Consulta las actividades que desarrollan los estudiantes."
-                tipo="teal"
-              />
-
-
-              <Recurso
-                titulo="Minijuegos"
-                descripcion="Conoce los minijuegos asociados a cada contenido."
-                tipo="yellow"
-              />
-
-            </div>
-
-          </>
-
+          <SeccionRecursosDocente />
         )}
 
       </main>
@@ -2752,116 +2689,423 @@ function BarraGrupo({
 
 
 /* =========================================================
-   RECURSO
+   SECCIÓN RECURSOS DOCENTE
 ========================================================= */
 
-function Recurso({
-  titulo,
-  descripcion,
-  tipo
-}) {
+function SeccionRecursosDocente() {
+  const [contenidos, setContenidos] = useState([]);
+  const [minijuegos, setMinijuegos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
-  const estilos = {
+  const [categoria, setCategoria] = useState('todos');
+  const [filtroGrado, setFiltroGrado] = useState('Todos');
+  const [busqueda, setBusqueda] = useState('');
 
-    purple: {
-      fondo: '#ECEAFD',
-      texto: '#5B2DBD'
-    },
+  const [recursoModal, setRecursoModal] = useState(null);
 
-    teal: {
-      fondo: '#E6F7F5',
-      texto: '#087A75'
-    },
+  const cargarDatos = useCallback(async () => {
+    setCargando(true);
+    setError('');
 
-    yellow: {
-      fondo: '#FFF4D6',
-      texto: '#8A5A00'
+    try {
+      const [dataContenidos, dataMinijuegos] = await Promise.all([
+        obtenerContenidosCurricularesAdmin(),
+        obtenerMinijuegosAdmin()
+      ]);
+
+      setContenidos(Array.isArray(dataContenidos) ? dataContenidos : []);
+      setMinijuegos(Array.isArray(dataMinijuegos) ? dataMinijuegos : []);
+    } catch (err) {
+      console.error('Error cargando recursos docentes:', err);
+      setError(traducirError(err) || 'No se pudieron cargar los recursos pedagógicos.');
+    } finally {
+      setCargando(false);
     }
+  }, []);
 
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
+
+  const listaRecursos = useMemo(() => {
+    const items = [];
+
+    contenidos.forEach((c) => {
+      items.push({
+        id: `c_${c.id || c.idcontenido}`,
+        tipo: 'contenido',
+        tipoEtiqueta: 'Contenido Teórico',
+        titulo: c.titulo || 'Sin título',
+        descripcion: c.contenido || 'Sin descripción disponible.',
+        competencia: c.competencia_descripcion || 'Sin competencia',
+        unidad: c.unidad_titulo || 'Unidad general',
+        grado: c.nombregrado || 'Grado no especificado',
+        idgrado: c.idgrado,
+        raw: c
+      });
+    });
+
+    minijuegos.forEach((m) => {
+      items.push({
+        id: `m_${m.id || m.idminijuego}`,
+        tipo: 'minijuego',
+        tipoEtiqueta: 'Minijuego Educativo',
+        titulo: m.titulo || 'Sin título',
+        descripcion: `Mecánica: ${m.tipomecanica || 'Trivia'}. Recompensa: ${m.puntosrecompensa || 100} pts.`,
+        competencia: m.competencia_descripcion || 'Sin competencia',
+        unidad: m.unidad_titulo || 'Unidad general',
+        grado: m.nombregrado || 'Grado no especificado',
+        idgrado: m.idgrado,
+        puntos: m.puntosrecompensa || 100,
+        mecanica: m.tipomecanica || 'Trivia',
+        rutajuego: m.rutajuego,
+        raw: m
+      });
+    });
+
+    return items;
+  }, [contenidos, minijuegos]);
+
+  const recursosFiltrados = useMemo(() => {
+    const q = limpiarBusqueda(busqueda).toLowerCase();
+
+    return listaRecursos.filter((item) => {
+      if (categoria === 'contenidos' && item.tipo !== 'contenido') return false;
+      if (categoria === 'minijuegos' && item.tipo !== 'minijuego') return false;
+
+      if (filtroGrado !== 'Todos') {
+        const normItem = normalizarGrado(item.grado);
+        const normFiltro = normalizarGrado(filtroGrado);
+        const gStr = String(item.grado || '').toLowerCase();
+        const matchNorm = Boolean(normItem && normFiltro && normItem === normFiltro);
+        const matchSub = gStr.includes(filtroGrado.toLowerCase());
+
+        if (!matchNorm && !matchSub) return false;
+      }
+
+      if (q) {
+        const matchTitulo = String(item.titulo).toLowerCase().includes(q);
+        const matchComp = String(item.competencia).toLowerCase().includes(q);
+        const matchUnidad = String(item.unidad).toLowerCase().includes(q);
+        const matchGrado = String(item.grado).toLowerCase().includes(q);
+        const matchDesc = String(item.descripcion).toLowerCase().includes(q);
+
+        if (!matchTitulo && !matchComp && !matchUnidad && !matchGrado && !matchDesc) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [listaRecursos, categoria, filtroGrado, busqueda]);
+
+  const cantContenidos = contenidos.length;
+  const cantMinijuegos = minijuegos.length;
+  const cantTotal = listaRecursos.length;
+
+  const restablecerFiltros = () => {
+    setCategoria('todos');
+    setFiltroGrado('Todos');
+    setBusqueda('');
   };
 
-
-  const estilo =
-    estilos[tipo] ||
-    estilos.purple;
-
-
   return (
-
-    <article
-      className="
-        bg-white
-        border
-        border-ada-bg-secondary
-        rounded-3xl
-        p-7
-        shadow-sm
-      "
-    >
-
-      <div
-        style={{
-          backgroundColor:
-            estilo.fondo,
-
-          color:
-            estilo.texto
-        }}
-        className="
-          w-12
-          h-12
-          rounded-2xl
-          flex
-          items-center
-          justify-center
-          mb-5
-        "
-      >
-
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          className="
-            w-6
-            h-6
-          "
-        >
-
-          <path
-            d="M7 3h7l4 4v14H7V3zM14 3v5h5"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-
-        </svg>
-
+    <section className="space-y-8">
+      {/* Encabezado */}
+      <div>
+        <h1 className="text-3xl font-display font-black text-ada-text">
+          Recursos para tus clases
+        </h1>
+        <p className="text-ada-text-secondary mt-1">
+          Explora los contenidos teóricos y minijuegos registrados en ADA para planificar tus lecciones.
+        </p>
       </div>
 
+      {/* Tarjetas de Resumen / Filtros de Categoría */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <button
+          type="button"
+          onClick={() => setCategoria('todos')}
+          className={`text-left p-6 rounded-3xl border transition-all ${
+            categoria === 'todos'
+              ? 'bg-white border-ada-purple shadow-md ring-2 ring-ada-purple/20'
+              : 'bg-white border-ada-bg-secondary hover:border-ada-purple/40 shadow-sm'
+          }`}
+        >
+          <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">
+            Todos los Recursos
+          </p>
+          <p className="text-3xl font-display font-black text-ada-purple mt-2">
+            {cantTotal}
+          </p>
+        </button>
 
-      <h2
-        className="
-          text-xl
-          font-display
-          font-black
-        "
-      >
-        {titulo}
-      </h2>
+        <button
+          type="button"
+          onClick={() => setCategoria('contenidos')}
+          className={`text-left p-6 rounded-3xl border transition-all ${
+            categoria === 'contenidos'
+              ? 'bg-white border-[#5B2DBD] shadow-md ring-2 ring-[#5B2DBD]/20'
+              : 'bg-white border-ada-bg-secondary hover:border-[#5B2DBD]/40 shadow-sm'
+          }`}
+        >
+          <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">
+            Contenidos Teóricos
+          </p>
+          <p className="text-3xl font-display font-black text-[#5B2DBD] mt-2">
+            {cantContenidos}
+          </p>
+        </button>
 
+        <button
+          type="button"
+          onClick={() => setCategoria('minijuegos')}
+          className={`text-left p-6 rounded-3xl border transition-all ${
+            categoria === 'minijuegos'
+              ? 'bg-white border-[#8A5A00] shadow-md ring-2 ring-[#8A5A00]/20'
+              : 'bg-white border-ada-bg-secondary hover:border-[#8A5A00]/40 shadow-sm'
+          }`}
+        >
+          <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">
+            Minijuegos Educativos
+          </p>
+          <p className="text-3xl font-display font-black text-[#8A5A00] mt-2">
+            {cantMinijuegos}
+          </p>
+        </button>
+      </div>
 
-      <p
-        className="
-          text-sm
-          text-ada-text-secondary
-          leading-relaxed
-          mt-3
-        "
-      >
-        {descripcion}
-      </p>
+      {/* Barra de Filtros por Grado y Búsqueda */}
+      <div className="bg-white border border-ada-bg-secondary rounded-3xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+        {/* Selector de Grados */}
+        <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+          <span className="text-sm font-display font-bold text-ada-text-secondary mr-2 shrink-0">
+            Grado:
+          </span>
+          {[
+            { id: 'Todos', label: 'Todos' },
+            { id: '4', label: '4.º Grado' },
+            { id: '5', label: '5.º Grado' },
+            { id: '6', label: '6.º Grado' }
+          ].map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setFiltroGrado(g.id)}
+              className={`px-4 py-2 rounded-full text-xs font-display font-bold transition-all shrink-0 ${
+                filtroGrado === g.id
+                  ? 'bg-ada-purple text-white shadow-sm'
+                  : 'bg-ada-bg text-ada-text-secondary hover:bg-ada-purple-disabled hover:text-ada-purple'
+              }`}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
 
-    </article>
+        {/* Input de Búsqueda */}
+        <div className="w-full md:w-80">
+          <input
+            type="text"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por tema, competencia o unidad..."
+            className="w-full px-4 py-2.5 rounded-2xl border border-ada-bg-secondary text-sm focus:outline-none focus:border-ada-purple transition-all"
+          />
+        </div>
+      </div>
 
+      {/* Mensaje de Error */}
+      {error && (
+        <div className="p-4 bg-[#FDECEC] border border-[#F5C2C2] text-[#9F1F2D] rounded-2xl text-sm font-display font-bold">
+          {error}
+        </div>
+      )}
+
+      {/* Estado de Carga */}
+      {cargando ? (
+        <div className="py-16 text-center text-ada-text-secondary font-display font-bold">
+          Cargando catálogo de recursos pedagógicos...
+        </div>
+      ) : recursosFiltrados.length === 0 ? (
+        <div className="py-16 text-center bg-white border border-ada-bg-secondary rounded-3xl p-8 space-y-4">
+          <div>
+            <p className="text-lg font-display font-bold text-ada-text">
+              No se encontraron recursos
+            </p>
+            <p className="text-sm text-ada-text-secondary mt-1">
+              No hay elementos que coincidan con los filtros seleccionados.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={restablecerFiltros}
+            className="px-6 py-2.5 rounded-full text-xs font-display font-bold bg-ada-purple text-white hover:bg-ada-purple-hover transition-all inline-block"
+          >
+            Restablecer todos los filtros
+          </button>
+        </div>
+      ) : (
+        /* Cuadrícula de Recursos */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {recursosFiltrados.map((item) => (
+            <TarjetaRecursoDocente
+              key={item.id}
+              recurso={item}
+              onVerDetalle={() => setRecursoModal(item)}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Modal de Detalle */}
+      {recursoModal && (
+        <ModalDetalleRecurso
+          recurso={recursoModal}
+          onCerrar={() => setRecursoModal(null)}
+        />
+      )}
+    </section>
   );
 }
+
+/* Componente Tarjeta de Recurso Docente */
+function TarjetaRecursoDocente({ recurso, onVerDetalle }) {
+  const esContenido = recurso.tipo === 'contenido';
+
+  const badgeEstilos = esContenido
+    ? { bg: 'bg-[#ECEAFD]', text: 'text-[#5B2DBD]' }
+    : { bg: 'bg-[#FFF4D6]', text: 'text-[#8A5A00]' };
+
+  return (
+    <article className="bg-white border border-ada-bg-secondary rounded-3xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+      <div>
+        {/* Chips de tipo y grado */}
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <span className={`px-3 py-1 rounded-full text-xs font-display font-bold ${badgeEstilos.bg} ${badgeEstilos.text}`}>
+            {recurso.tipoEtiqueta}
+          </span>
+          <span className="text-xs font-display font-bold text-ada-text-secondary">
+            {recurso.grado}
+          </span>
+        </div>
+
+        {/* Título */}
+        <h3 className="text-lg font-display font-black text-ada-text mb-2 line-clamp-2">
+          {recurso.titulo}
+        </h3>
+
+        {/* Unidad */}
+        <p className="text-xs font-display font-bold text-ada-purple mb-3">
+          {recurso.unidad}
+        </p>
+
+        {/* Competencia / Descripción preview */}
+        <p className="text-sm font-body text-ada-text-secondary line-clamp-3 mb-4">
+          {recurso.competencia}
+        </p>
+      </div>
+
+      <div className="pt-4 border-t border-ada-bg-secondary flex items-center justify-between">
+        {recurso.tipo === 'minijuego' ? (
+          <span className="text-xs font-display font-bold text-[#8A5A00]">
+            +{recurso.puntos} pts
+          </span>
+        ) : (
+          <span className="text-xs font-display font-bold text-ada-text-secondary">
+            Recurso Pedagógico
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={onVerDetalle}
+          className="px-4 py-2 rounded-full text-xs font-display font-bold bg-ada-purple-disabled text-ada-purple hover:bg-ada-purple hover:text-white transition-all"
+        >
+          Ver lección
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/* Modal Detalle de Recurso Pedagógico */
+function ModalDetalleRecurso({ recurso, onCerrar }) {
+  const esMinijuego = recurso.tipo === 'minijuego';
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white rounded-3xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
+        {/* Cabecera modal */}
+        <div className="flex items-start justify-between gap-4 mb-6">
+          <div>
+            <span className="px-3 py-1 rounded-full text-xs font-display font-bold bg-ada-purple-disabled text-ada-purple">
+              {recurso.tipoEtiqueta}
+            </span>
+            <h2 className="text-2xl font-display font-black text-ada-text mt-3">
+              {recurso.titulo}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="w-9 h-9 rounded-full bg-ada-bg text-ada-text-secondary hover:bg-ada-purple-disabled hover:text-ada-purple flex items-center justify-center font-bold transition-all shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Metadatos */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-ada-bg rounded-2xl mb-6 text-xs font-display">
+          <div>
+            <span className="text-ada-text-secondary block">Grado:</span>
+            <span className="font-bold text-ada-text">{recurso.grado}</span>
+          </div>
+          <div>
+            <span className="text-ada-text-secondary block">Unidad Curricular:</span>
+            <span className="font-bold text-ada-text">{recurso.unidad}</span>
+          </div>
+          <div className="sm:col-span-2">
+            <span className="text-ada-text-secondary block">Competencia:</span>
+            <span className="font-bold text-ada-text">{recurso.competencia}</span>
+          </div>
+        </div>
+
+        {/* Detalle / Texto Teórico Completo */}
+        <div className="space-y-4 mb-8">
+          <h3 className="text-sm font-display font-bold text-ada-text uppercase tracking-wider">
+            {esMinijuego ? 'Información del Minijuego' : 'Contenido y Guía Didáctica'}
+          </h3>
+
+          {esMinijuego ? (
+            <div className="space-y-3 text-sm font-body text-ada-text">
+              <p><strong>Mecánica del juego:</strong> {recurso.mecanica}</p>
+              <p><strong>Recompensa de puntos:</strong> {recurso.puntos} puntos</p>
+              {recurso.rutajuego && (
+                <p><strong>Ruta interactiva:</strong> <code className="bg-ada-bg px-2 py-1 rounded text-xs">{recurso.rutajuego}</code></p>
+              )}
+            </div>
+          ) : (
+            <div className="text-sm font-body text-ada-text leading-relaxed whitespace-pre-wrap bg-ada-bg/50 p-5 rounded-2xl border border-ada-bg-secondary">
+              {recurso.descripcion}
+            </div>
+          )}
+        </div>
+
+        {/* Botón de cierre */}
+        <div className="flex justify-end pt-4 border-t border-ada-bg-secondary">
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="px-6 py-2.5 rounded-full text-sm font-display font-bold bg-ada-purple text-white hover:bg-ada-purple-hover transition-all"
+          >
+            Entendido
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
