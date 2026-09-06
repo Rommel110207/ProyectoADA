@@ -144,3 +144,186 @@ export const crearGrupo = async ({ nombre, idGrado, idDocente }) => {
   if (error) throw error;
   return data;
 };
+
+// 7. Módulo de Minijuegos para el Administrador
+export const obtenerMinijuegosAdmin = async () => {
+  try {
+    const { data: minijuegos, error: errMinijuegos } = await supabase
+      .from('minijuego')
+      .select('idminijuego, titulo, tipomecanica, puntosrecompensa, rutajuego, idcompetencia')
+      .order('idminijuego', { ascending: true });
+
+    if (errMinijuegos) throw errMinijuegos;
+    if (!minijuegos || minijuegos.length === 0) return [];
+
+    const { data: competencias } = await supabase
+      .from('competencia')
+      .select('idcompetencia, descripcion, idunidad');
+
+    const { data: unidades } = await supabase
+      .from('unidad')
+      .select('idunidad, titulo, orden, idgrado');
+
+    const { data: grados } = await supabase
+      .from('grado')
+      .select('idgrado, nombregrado');
+
+    const compMap = Object.fromEntries((competencias || []).map((c) => [c.idcompetencia, c]));
+    const uniMap = Object.fromEntries((unidades || []).map((u) => [u.idunidad, u]));
+    const gradMap = Object.fromEntries((grados || []).map((g) => [g.idgrado, g]));
+
+    return minijuegos.map((m) => {
+      const comp = compMap[m.idcompetencia];
+      const uni = comp ? uniMap[comp.idunidad] : null;
+      const grad = uni ? gradMap[uni.idgrado] : null;
+
+      return {
+        ...m,
+        id: m.idminijuego,
+        estado: 'PUBLICADO',
+        competencia_descripcion: comp?.descripcion || 'Sin competencia',
+        idunidad: uni?.idunidad || null,
+        unidad_titulo: uni ? `Unidad ${uni.orden || ''}: ${uni.titulo}` : 'Unidad general',
+        idgrado: grad?.idgrado || null,
+        nombregrado: grad?.nombregrado || 'Grado no especificado',
+      };
+    });
+  } catch (error) {
+    console.error('Error al obtener minijuegos:', error);
+    throw error;
+  }
+};
+
+export const crearMinijuegoAdmin = async (datos) => {
+  const { data, error } = await supabase
+    .from('minijuego')
+    .insert({
+      titulo: datos.titulo,
+      tipomecanica: datos.tipomecanica || 'trivia',
+      rutajuego: datos.rutajuego,
+      idcompetencia: datos.idcompetencia,
+      puntosrecompensa: datos.puntosrecompensa || 100,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const actualizarMinijuegoAdmin = async (idMinijuego, cambios) => {
+  const { data, error } = await supabase
+    .from('minijuego')
+    .update({
+      titulo: cambios.titulo,
+      tipomecanica: cambios.tipomecanica,
+      rutajuego: cambios.rutajuego,
+      idcompetencia: cambios.idcompetencia,
+      puntosrecompensa: cambios.puntosrecompensa,
+    })
+    .eq('idminijuego', idMinijuego)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const cambiarEstadoMinijuegoAdmin = async (idMinijuego, nuevoEstado) => {
+  return { idminijuego: idMinijuego, estado: nuevoEstado };
+};
+
+// 8. Módulo de Contenido Curricular para el Administrador
+export const obtenerContenidosCurricularesAdmin = async () => {
+  try {
+    const { data: contenidos, error: errContenidos } = await supabase
+      .from('contenidoeducativo')
+      .select('idcontenido, titulo, tipocontenido, contenido, orden, idcompetencia')
+      .order('orden', { ascending: true });
+
+    if (errContenidos) throw errContenidos;
+    if (!contenidos || contenidos.length === 0) return [];
+
+    const { data: competencias } = await supabase
+      .from('competencia')
+      .select('idcompetencia, descripcion, idunidad');
+
+    const { data: unidades } = await supabase
+      .from('unidad')
+      .select('idunidad, titulo, orden, idgrado');
+
+    const { data: grados } = await supabase
+      .from('grado')
+      .select('idgrado, nombregrado');
+
+    const compMap = Object.fromEntries((competencias || []).map((c) => [c.idcompetencia, c]));
+    const uniMap = Object.fromEntries((unidades || []).map((u) => [u.idunidad, u]));
+    const gradMap = Object.fromEntries((grados || []).map((g) => [g.idgrado, g]));
+
+    return contenidos.map((c) => {
+      const comp = compMap[c.idcompetencia];
+      const uni = comp ? uniMap[comp.idunidad] : null;
+      const grad = uni ? gradMap[uni.idgrado] : null;
+
+      return {
+        ...c,
+        id: c.idcontenido,
+        competencia_descripcion: comp?.descripcion || 'Sin competencia',
+        idunidad: uni?.idunidad || null,
+        unidad_titulo: uni ? `Unidad ${uni.orden || ''}: ${uni.titulo}` : 'Unidad general',
+        idgrado: grad?.idgrado || null,
+        nombregrado: grad?.nombregrado || 'Grado no especificado',
+      };
+    });
+  } catch (error) {
+    console.error('Error al obtener contenidos curriculares:', error);
+    throw error;
+  }
+};
+
+export const crearContenidoEducativoAdmin = async (datos) => {
+  const { data, error } = await supabase
+    .from('contenidoeducativo')
+    .insert({
+      titulo: datos.titulo,
+      tipocontenido: datos.tipocontenido || 'TEORIA',
+      contenido: datos.contenido || '',
+      orden: Number(datos.orden) || 1,
+      idcompetencia: datos.idcompetencia,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const actualizarContenidoEducativoAdmin = async (idContenido, cambios) => {
+  const { data, error } = await supabase
+    .from('contenidoeducativo')
+    .update({
+      titulo: cambios.titulo,
+      tipocontenido: cambios.tipocontenido,
+      contenido: cambios.contenido,
+      orden: Number(cambios.orden) || 1,
+      idcompetencia: cambios.idcompetencia,
+    })
+    .eq('idcontenido', idContenido)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const eliminarContenidoEducativoAdmin = async (idContenido) => {
+  const { error } = await supabase
+    .from('contenidoeducativo')
+    .delete()
+    .eq('idcontenido', idContenido);
+
+  if (error) throw error;
+  return true;
+};
+
+
