@@ -17,12 +17,24 @@ import {
   obtenerDocentesAprobados,
   obtenerGruposConDocente,
   crearGrupo,
+  obtenerMinijuegosAdmin,
+  crearMinijuegoAdmin,
+  actualizarMinijuegoAdmin,
+  cambiarEstadoMinijuegoAdmin,
+  obtenerContenidosCurricularesAdmin,
+  crearContenidoEducativoAdmin,
+  actualizarContenidoEducativoAdmin,
+  eliminarContenidoEducativoAdmin,
 } from '../features/admin/adminService';
 
 import {
   obtenerGrupos,
-  obtenerGrados
+  obtenerGrados,
+  obtenerUnidadesPorGrado,
+  obtenerCompetenciasPorUnidad,
 } from '../features/catalog/catalogoService';
+
+import { JUEGOS_REGISTRO } from '../features/games/registroJuegos';
 
 import {
   obtenerUsuarioActual
@@ -1563,12 +1575,7 @@ export default function PanelAdmin() {
           {seccionActiva ===
             'contenido' && (
 
-            <VistaModuloPendiente
-              titulo="Contenido curricular"
-              subtitulo="Gestión educativa"
-              descripcion="Este espacio estará destinado a crear, editar y organizar los contenidos educativos de ADA por grado y unidad."
-              tipo="contenido"
-            />
+            <VistaContenidoCurricular />
 
           )}
 
@@ -1581,11 +1588,8 @@ export default function PanelAdmin() {
           {seccionActiva ===
             'minijuegos' && (
 
-            <VistaModuloPendiente
-              titulo="Gestión de minijuegos"
-              subtitulo="Experiencias interactivas"
-              descripcion="Desde aquí podrás administrar los minijuegos asociados a los contenidos educativos."
-              tipo="juego"
+            <VistaMinijuegos
+              grados={grados}
             />
 
           )}
@@ -3853,107 +3857,7 @@ function VistaAuditoria({
 
 /* =========================================================
    MÓDULOS AÚN NO CONECTADOS
-========================================================= */
 
-function VistaModuloPendiente({
-  titulo,
-  subtitulo,
-  descripcion,
-  tipo
-}) {
-
-  return (
-
-    <>
-
-      <EncabezadoSeccion
-        eyebrow={subtitulo}
-        titulo={titulo}
-        descripcion={descripcion}
-      />
-
-
-
-      <section
-        className="
-          min-h-[350px]
-
-          bg-white
-
-          border
-          border-ada-bg-secondary
-
-          rounded-3xl
-
-          p-8
-
-          shadow-sm
-
-          flex
-          flex-col
-          items-center
-          justify-center
-
-          text-center
-        "
-      >
-
-        <div
-          className="
-            w-20
-            h-20
-
-            rounded-3xl
-
-            bg-ada-purple-disabled
-            text-ada-purple
-
-            flex
-            items-center
-            justify-center
-
-            mb-6
-          "
-        >
-          <SidebarIcon
-            tipo={tipo}
-            grande
-          />
-        </div>
-
-
-        <h2
-          className="
-            text-2xl
-            font-display
-            font-black
-          "
-        >
-          Módulo preparado para integración
-        </h2>
-
-
-        <p
-          className="
-            max-w-lg
-
-            mt-3
-
-            text-ada-text-secondary
-
-            leading-relaxed
-          "
-        >
-          La estructura visual ya está lista. Cuando conectemos las consultas correspondientes de Supabase, aquí aparecerá la información real del módulo.
-        </p>
-
-      </section>
-
-    </>
-
-  );
-
-}
 
 
 
@@ -4492,4 +4396,1084 @@ function IconoCerrarSesion() {
 
   );
 
+}
+
+/* =========================================================
+   VISTA DE GESTIÓN DE MINIJUEGOS
+========================================================= */
+
+function VistaMinijuegos() {
+  const [minijuegos, setMinijuegos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Filtros
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroGrado, setFiltroGrado] = useState('Todos');
+  const [filtroEstado, setFiltroEstado] = useState('Todos');
+
+  // Modal Crear / Editar
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [minijuegoEditar, setMinijuegoEditar] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+
+  // Formulario
+  const [form, setForm] = useState({
+    titulo: '',
+    grado: '4to',
+    idUnidad: '',
+    idCompetencia: '',
+    tipomecanica: 'memoria',
+    rutajuego: '',
+    puntosrecompensa: 100,
+    estado: 'PUBLICADO',
+  });
+
+  const [unidades, setUnidades] = useState([]);
+  const [competencias, setCompetencias] = useState([]);
+
+  const cargarMinijuegos = useCallback(async () => {
+    setCargando(true);
+    setErrorMsg('');
+    try {
+      const data = await obtenerMinijuegosAdmin();
+      setMinijuegos(data || []);
+    } catch (err) {
+      console.error('Error al cargar minijuegos:', err);
+      setErrorMsg(traducirError(err, 'No se pudieron cargar los minijuegos.'));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarMinijuegos();
+  }, [cargarMinijuegos]);
+
+  // Cargar unidades al cambiar el grado
+  useEffect(() => {
+    async function cargarUnidades() {
+      if (!form.grado) return;
+      try {
+        const unis = await obtenerUnidadesPorGrado(form.grado);
+        setUnidades(unis || []);
+        if (unis && unis.length > 0) {
+          setForm((prev) => ({ ...prev, idUnidad: unis[0].idunidad }));
+        }
+      } catch (err) {
+        console.error('Error al cargar unidades:', err);
+      }
+    }
+    if (modalAbierto) {
+      cargarUnidades();
+    }
+  }, [form.grado, modalAbierto]);
+
+  // Cargar competencias al cambiar la unidad
+  useEffect(() => {
+    async function cargarCompetencias() {
+      if (!form.idUnidad) return;
+      try {
+        const comps = await obtenerCompetenciasPorUnidad(form.idUnidad);
+        setCompetencias(comps || []);
+        if (comps && comps.length > 0) {
+          setForm((prev) => ({ ...prev, idCompetencia: comps[0].idcompetencia }));
+        }
+      } catch (err) {
+        console.error('Error al cargar competencias:', err);
+      }
+    }
+    if (modalAbierto && form.idUnidad) {
+      cargarCompetencias();
+    }
+  }, [form.idUnidad, modalAbierto]);
+
+  // Rutas disponibles extraídas de JUEGOS_REGISTRO para el grado
+  const rutasDisponibles = useMemo(() => {
+    const claveGrado = form.grado || '4to';
+    const delGrado = JUEGOS_REGISTRO[claveGrado] || {};
+    return Object.keys(delGrado);
+  }, [form.grado]);
+
+  const abrirModalNuevo = () => {
+    setMinijuegoEditar(null);
+    setForm({
+      titulo: '',
+      grado: '4to',
+      idUnidad: '',
+      idCompetencia: '',
+      tipomecanica: 'memoria',
+      rutajuego: '',
+      puntosrecompensa: 100,
+      estado: 'PUBLICADO',
+    });
+    setModalAbierto(true);
+  };
+
+  const abrirModalEditar = (juego) => {
+    setMinijuegoEditar(juego);
+    const gradoDet = juego.nombregrado?.includes('5') ? '5to' : juego.nombregrado?.includes('6') ? '6to' : '4to';
+    setForm({
+      titulo: juego.titulo || '',
+      grado: gradoDet,
+      idUnidad: juego.idunidad || '',
+      idCompetencia: juego.idcompetencia || '',
+      tipomecanica: juego.tipomecanica || 'trivia',
+      rutajuego: juego.rutajuego || '',
+      puntosrecompensa: juego.puntosrecompensa || 100,
+      estado: juego.estado || 'PUBLICADO',
+    });
+    setModalAbierto(true);
+  };
+
+  const handleGuardar = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    const tituloSeguro = limpiarTexto(form.titulo, 120);
+    if (!tituloSeguro) {
+      setErrorMsg('Ingresa un nombre válido para el minijuego.');
+      return;
+    }
+    if (!form.idCompetencia) {
+      setErrorMsg('Selecciona una competencia válida.');
+      return;
+    }
+    if (!form.rutajuego) {
+      setErrorMsg('Selecciona una ruta registrada válida.');
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      if (minijuegoEditar) {
+        await actualizarMinijuegoAdmin(minijuegoEditar.idminijuego, {
+          titulo: tituloSeguro,
+          tipomecanica: form.tipomecanica,
+          rutajuego: form.rutajuego,
+          idcompetencia: form.idCompetencia,
+          puntosrecompensa: Number(form.puntosrecompensa) || 100,
+          estado: form.estado,
+        });
+      } else {
+        await crearMinijuegoAdmin({
+          titulo: tituloSeguro,
+          tipomecanica: form.tipomecanica,
+          rutajuego: form.rutajuego,
+          idcompetencia: form.idCompetencia,
+          puntosrecompensa: Number(form.puntosrecompensa) || 100,
+          estado: form.estado,
+        });
+      }
+      setModalAbierto(false);
+      await cargarMinijuegos();
+    } catch (err) {
+      setErrorMsg(traducirError(err, 'No se pudo guardar el minijuego.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleToggleEstado = async (juego) => {
+    const nuevo = juego.estado === 'PUBLICADO' ? 'BORRADOR' : 'PUBLICADO';
+    try {
+      await cambiarEstadoMinijuegoAdmin(juego.idminijuego, nuevo);
+      await cargarMinijuegos();
+    } catch (err) {
+      setErrorMsg(traducirError(err, 'No se pudo cambiar el estado del minijuego.'));
+    }
+  };
+
+  const minijuegosFiltrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return minijuegos.filter((m) => {
+      const matchText =
+        !q ||
+        m.titulo?.toLowerCase().includes(q) ||
+        m.tipomecanica?.toLowerCase().includes(q) ||
+        m.rutajuego?.toLowerCase().includes(q);
+
+      const matchGrado =
+        filtroGrado === 'Todos' ||
+        (m.nombregrado && m.nombregrado.toLowerCase().includes(filtroGrado.toLowerCase()));
+
+      const matchEstado = filtroEstado === 'Todos' || m.estado === filtroEstado;
+
+      return matchText && matchGrado && matchEstado;
+    });
+  }, [minijuegos, busqueda, filtroGrado, filtroEstado]);
+
+  const totalKPI = minijuegos.length;
+  const publicadosKPI = minijuegos.filter((m) => m.estado === 'PUBLICADO').length;
+  const revisionKPI = minijuegos.filter((m) => m.estado === 'REVISION' || m.estado === 'BORRADOR').length;
+
+  return (
+    <div className="space-y-8 font-body">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-8 rounded-3xl border border-ada-bg-secondary shadow-sm">
+        <div>
+          <span className="text-xs font-display font-bold uppercase tracking-widest text-ada-purple bg-ada-purple/10 px-3 py-1 rounded-full">
+            Experiencias interactivas
+          </span>
+          <h1 className="text-3xl font-display font-black text-ada-text tracking-tight mt-2">
+            Gestión de minijuegos
+          </h1>
+          <p className="text-sm text-ada-text-secondary font-medium mt-1">
+            Administra los minijuegos asociados a los contenidos educativos de 4.º, 5.º y 6.º grado.
+          </p>
+        </div>
+        <button
+          onClick={abrirModalNuevo}
+          className="inline-flex items-center justify-center gap-2 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white text-sm font-display font-bold px-6 py-3.5 rounded-2xl shadow-sm transition-all focus:ring-2 focus:ring-ada-purple-light self-start sm:self-auto"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Nuevo minijuego
+        </button>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-ada-purple/10 text-ada-purple flex items-center justify-center font-display font-black text-2xl">
+            {totalKPI}
+          </div>
+          <div>
+            <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Total de minijuegos</p>
+            <p className="text-2xl font-display font-black text-ada-text mt-0.5">{totalKPI}</p>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-display font-black text-2xl">
+            {publicadosKPI}
+          </div>
+          <div>
+            <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Publicados</p>
+            <p className="text-2xl font-display font-black text-ada-text mt-0.5">{publicadosKPI}</p>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-display font-black text-2xl">
+            {revisionKPI}
+          </div>
+          <div>
+            <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">En revisión / Borrador</p>
+            <p className="text-2xl font-display font-black text-ada-text mt-0.5">{revisionKPI}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Filtros */}
+      <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div className="w-full md:w-80">
+          <input
+            type="text"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por nombre o mecánica..."
+            className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-ada-text text-sm font-medium focus:outline-none focus:border-ada-purple transition-all"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          <select
+            value={filtroGrado}
+            onChange={(e) => setFiltroGrado(e.target.value)}
+            className="bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-ada-text text-sm font-display font-bold focus:outline-none focus:border-ada-purple transition-all"
+          >
+            <option value="Todos">Todos los grados</option>
+            <option value="4to">4.º grado</option>
+            <option value="5to">5.º grado</option>
+            <option value="6to">6.º grado</option>
+          </select>
+
+          <select
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+            className="bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-ada-text text-sm font-display font-bold focus:outline-none focus:border-ada-purple transition-all"
+          >
+            <option value="Todos">Todos los estados</option>
+            <option value="PUBLICADO">Publicados</option>
+            <option value="REVISION">En revisión</option>
+            <option value="BORRADOR">Borrador</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Error Message */}
+      {errorMsg && (
+        <div className="bg-ada-error-bg text-ada-error-text border border-ada-error/20 p-4 rounded-2xl text-sm font-bold text-center">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Tabla de Minijuegos */}
+      <div className="bg-white rounded-3xl border border-ada-bg-secondary shadow-sm overflow-hidden">
+        {cargando ? (
+          <div className="p-12 text-center text-ada-text-secondary font-medium">
+            Cargando catálogo de minijuegos...
+          </div>
+        ) : minijuegosFiltrados.length === 0 ? (
+          <div className="p-12 text-center text-ada-text-secondary font-medium">
+            No se encontraron minijuegos con los filtros seleccionados.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-ada-bg-secondary bg-ada-bg/50 text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">
+                  <th className="py-4 px-6">Minijuego</th>
+                  <th className="py-4 px-6">Grado</th>
+                  <th className="py-4 px-6">Unidad</th>
+                  <th className="py-4 px-6">Mecánica</th>
+                  <th className="py-4 px-6">Estado</th>
+                  <th className="py-4 px-6 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ada-bg-secondary text-sm">
+                {minijuegosFiltrados.map((juego) => {
+                  const esPublicado = juego.estado === 'PUBLICADO';
+                  const esRevision = juego.estado === 'REVISION';
+
+                  return (
+                    <tr key={juego.idminijuego} className="hover:bg-ada-bg/40 transition-colors">
+                      <td className="py-4 px-6">
+                        <div className="font-display font-bold text-ada-text">{juego.titulo}</div>
+                        <div className="text-xs text-ada-text-secondary line-clamp-1">{juego.competencia_descripcion}</div>
+                        <div className="text-[10px] font-mono text-ada-purple mt-0.5">Ruta: /{juego.rutajuego}</div>
+                      </td>
+                      <td className="py-4 px-6 font-display font-semibold text-ada-text">
+                        {juego.nombregrado}
+                      </td>
+                      <td className="py-4 px-6 text-ada-text-secondary font-medium">
+                        {juego.unidad_titulo}
+                      </td>
+                      <td className="py-4 px-6">
+                        <span className="inline-block bg-ada-bg text-ada-purple border border-ada-purple/20 text-xs font-display font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                          {juego.tipomecanica || 'Mecánica'}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6">
+                        <span
+                          className={`inline-block border text-xs font-display font-bold px-3 py-1 rounded-full ${
+                            esPublicado
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : esRevision
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}
+                        >
+                          {esPublicado ? 'Publicado' : esRevision ? 'En revisión' : 'Borrador'}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6 text-right space-x-2">
+                        <button
+                          onClick={() => abrirModalEditar(juego)}
+                          className="text-xs font-display font-bold text-ada-purple hover:underline px-2 py-1"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          onClick={() => handleToggleEstado(juego)}
+                          className={`text-xs font-display font-bold hover:underline px-2 py-1 ${
+                            esPublicado ? 'text-amber-600' : 'text-emerald-600'
+                          }`}
+                        >
+                          {esPublicado ? 'Poner en borrador' : 'Publicar'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Modal Crear / Editar */}
+      {modalAbierto && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white max-w-lg w-full rounded-3xl p-8 border border-ada-bg-secondary shadow-xl max-h-[90vh] overflow-y-auto font-body">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-display font-black text-ada-text">
+                {minijuegoEditar ? 'Editar minijuego' : 'Nuevo minijuego'}
+              </h3>
+              <button
+                onClick={() => setModalAbierto(false)}
+                className="text-gray-400 hover:text-ada-text font-bold text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleGuardar} className="space-y-4">
+              <div>
+                <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                  Nombre del minijuego
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.titulo}
+                  onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+                  placeholder="ej. Memoria de los derechos"
+                  className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-medium text-ada-text focus:outline-none focus:border-ada-purple"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Grado
+                  </label>
+                  <select
+                    value={form.grado}
+                    onChange={(e) => setForm({ ...form, grado: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  >
+                    <option value="4to">4.º grado</option>
+                    <option value="5to">5.º grado</option>
+                    <option value="6to">6.º grado</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Unidad
+                  </label>
+                  <select
+                    value={form.idUnidad}
+                    onChange={(e) => setForm({ ...form, idUnidad: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  >
+                    {unidades.map((u) => (
+                      <option key={u.idunidad} value={u.idunidad}>
+                        Unidad {u.orden}: {u.titulo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                  Competencia asociada
+                </label>
+                <select
+                  value={form.idCompetencia}
+                  onChange={(e) => setForm({ ...form, idCompetencia: e.target.value })}
+                  className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-medium text-ada-text focus:outline-none focus:border-ada-purple"
+                >
+                  {competencias.map((c) => (
+                    <option key={c.idcompetencia} value={c.idcompetencia}>
+                      {c.descripcion}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Tipo de mecánica
+                  </label>
+                  <select
+                    value={form.tipomecanica}
+                    onChange={(e) => setForm({ ...form, tipomecanica: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  >
+                    <option value="memoria">Memoria</option>
+                    <option value="colorear">Colorear</option>
+                    <option value="trivia">Trivia</option>
+                    <option value="sopa_letras">Sopa de letras</option>
+                    <option value="clasificar">Clasificar</option>
+                    <option value="emparejar">Emparejar</option>
+                    <option value="ordenar">Ordenar historia</option>
+                    <option value="adivina_quien">Adivina quién</option>
+                    <option value="laberinto">Laberinto</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Estado
+                  </label>
+                  <select
+                    value={form.estado}
+                    onChange={(e) => setForm({ ...form, estado: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  >
+                    <option value="PUBLICADO">Publicado</option>
+                    <option value="REVISION">En revisión</option>
+                    <option value="BORRADOR">Borrador</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                  Ruta registrada del minijuego (Slug)
+                </label>
+                <select
+                  value={form.rutajuego}
+                  onChange={(e) => setForm({ ...form, rutajuego: e.target.value })}
+                  className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-mono font-bold text-ada-purple focus:outline-none focus:border-ada-purple"
+                  required
+                >
+                  <option value="">-- Selecciona ruta registrada --</option>
+                  {rutasDisponibles.map((ruta) => (
+                    <option key={ruta} value={ruta}>
+                      {ruta}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-ada-text-secondary mt-1">
+                  Mapeado dinámicamente con los componentes visuales disponibles para {form.grado}.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setModalAbierto(false)}
+                  className="px-5 py-3 rounded-xl border border-ada-bg-secondary text-ada-text-secondary font-display font-bold text-sm hover:bg-ada-bg transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={guardando}
+                  className="px-6 py-3 rounded-xl bg-ada-purple text-white font-display font-bold text-sm hover:bg-ada-purple-hover transition-colors disabled:opacity-50"
+                >
+                  {guardando ? 'Guardando...' : 'Guardar minijuego'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =========================================================
+   VISTA DE GESTIÓN DE CONTENIDO CURRICULAR
+========================================================= */
+
+function VistaContenidoCurricular() {
+  const [contenidos, setContenidos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Filtros
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroGrado, setFiltroGrado] = useState('Todos');
+  const [filtroTipo, setFiltroTipo] = useState('Todos');
+
+  // Modal Crear / Editar
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [contenidoEditar, setContenidoEditar] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+
+  // Formulario
+  const [form, setForm] = useState({
+    titulo: '',
+    grado: '4to',
+    idUnidad: '',
+    idCompetencia: '',
+    tipocontenido: 'TEORIA',
+    contenido: '',
+    orden: 1,
+  });
+
+  const [unidades, setUnidades] = useState([]);
+  const [competencias, setCompetencias] = useState([]);
+
+  const cargarContenidos = useCallback(async () => {
+    setCargando(true);
+    setErrorMsg('');
+    try {
+      const data = await obtenerContenidosCurricularesAdmin();
+      setContenidos(data || []);
+    } catch (err) {
+      console.error('Error al cargar contenidos curriculares:', err);
+      setErrorMsg(traducirError(err, 'No se pudieron cargar los contenidos educativos.'));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarContenidos();
+  }, [cargarContenidos]);
+
+  // Cargar unidades al cambiar el grado
+  useEffect(() => {
+    async function cargarUnidades() {
+      if (!form.grado) return;
+      try {
+        const unis = await obtenerUnidadesPorGrado(form.grado);
+        setUnidades(unis || []);
+        if (unis && unis.length > 0) {
+          setForm((prev) => ({ ...prev, idUnidad: unis[0].idunidad }));
+        }
+      } catch (err) {
+        console.error('Error al cargar unidades:', err);
+      }
+    }
+    if (modalAbierto) {
+      cargarUnidades();
+    }
+  }, [form.grado, modalAbierto]);
+
+  // Cargar competencias al cambiar la unidad
+  useEffect(() => {
+    async function cargarCompetencias() {
+      if (!form.idUnidad) return;
+      try {
+        const comps = await obtenerCompetenciasPorUnidad(form.idUnidad);
+        setCompetencias(comps || []);
+        if (comps && comps.length > 0) {
+          setForm((prev) => ({ ...prev, idCompetencia: comps[0].idcompetencia }));
+        }
+      } catch (err) {
+        console.error('Error al cargar competencias:', err);
+      }
+    }
+    if (modalAbierto && form.idUnidad) {
+      cargarCompetencias();
+    }
+  }, [form.idUnidad, modalAbierto]);
+
+  const abrirModalNuevo = () => {
+    setContenidoEditar(null);
+    setForm({
+      titulo: '',
+      grado: '4to',
+      idUnidad: '',
+      idCompetencia: '',
+      tipocontenido: 'TEORIA',
+      contenido: '',
+      orden: 1,
+    });
+    setModalAbierto(true);
+  };
+
+  const abrirModalEditar = (item) => {
+    setContenidoEditar(item);
+    const gradoDet = item.nombregrado?.includes('5') ? '5to' : item.nombregrado?.includes('6') ? '6to' : '4to';
+    setForm({
+      titulo: item.titulo || '',
+      grado: gradoDet,
+      idUnidad: item.idunidad || '',
+      idCompetencia: item.idcompetencia || '',
+      tipocontenido: item.tipocontenido || 'TEORIA',
+      contenido: item.contenido || '',
+      orden: item.orden || 1,
+    });
+    setModalAbierto(true);
+  };
+
+  const handleGuardar = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    const tituloSeguro = limpiarTexto(form.titulo, 120);
+    const textoSeguro = limpiarTexto(form.contenido, 5000);
+
+    if (!tituloSeguro) {
+      setErrorMsg('Ingresa un título válido para el tema.');
+      return;
+    }
+    if (!form.idCompetencia) {
+      setErrorMsg('Selecciona una competencia válida.');
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      if (contenidoEditar) {
+        await actualizarContenidoEducativoAdmin(contenidoEditar.idcontenido, {
+          titulo: tituloSeguro,
+          tipocontenido: form.tipocontenido,
+          contenido: textoSeguro,
+          orden: Number(form.orden) || 1,
+          idcompetencia: form.idCompetencia,
+        });
+      } else {
+        await crearContenidoEducativoAdmin({
+          titulo: tituloSeguro,
+          tipocontenido: form.tipocontenido,
+          contenido: textoSeguro,
+          orden: Number(form.orden) || 1,
+          idcompetencia: form.idCompetencia,
+        });
+      }
+      setModalAbierto(false);
+      await cargarContenidos();
+    } catch (err) {
+      setErrorMsg(traducirError(err, 'No se pudo guardar el contenido educativo.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleEliminar = async (idContenido) => {
+    if (!window.confirm('¿Estás seguro de que deseas eliminar este contenido educativo?')) return;
+    try {
+      await eliminarContenidoEducativoAdmin(idContenido);
+      await cargarContenidos();
+    } catch (err) {
+      setErrorMsg(traducirError(err, 'No se pudo eliminar el contenido educativo.'));
+    }
+  };
+
+  const contenidosFiltrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return contenidos.filter((c) => {
+      const matchText =
+        !q ||
+        c.titulo?.toLowerCase().includes(q) ||
+        c.contenido?.toLowerCase().includes(q) ||
+        c.competencia_descripcion?.toLowerCase().includes(q);
+
+      const matchGrado =
+        filtroGrado === 'Todos' ||
+        (c.nombregrado && c.nombregrado.toLowerCase().includes(filtroGrado.toLowerCase()));
+
+      const matchTipo = filtroTipo === 'Todos' || c.tipocontenido === filtroTipo;
+
+      return matchText && matchGrado && matchTipo;
+    });
+  }, [contenidos, busqueda, filtroGrado, filtroTipo]);
+
+  const totalKPI = contenidos.length;
+  const unidadesKPI = new Set(contenidos.map((c) => c.idunidad).filter(Boolean)).size;
+  const competenciasKPI = new Set(contenidos.map((c) => c.idcompetencia).filter(Boolean)).size;
+
+  return (
+    <div className="space-y-8 font-body">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-8 rounded-3xl border border-ada-bg-secondary shadow-sm">
+        <div>
+          <span className="text-xs font-display font-bold uppercase tracking-widest text-ada-purple bg-ada-purple/10 px-3 py-1 rounded-full">
+            Gestión educativa
+          </span>
+          <h1 className="text-3xl font-display font-black text-ada-text tracking-tight mt-2">
+            Contenido curricular
+          </h1>
+          <p className="text-sm text-ada-text-secondary font-medium mt-1">
+            Organiza y administra las unidades, competencias y temas educativos de ADA por grado.
+          </p>
+        </div>
+        <button
+          onClick={abrirModalNuevo}
+          className="inline-flex items-center justify-center gap-2 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white text-sm font-display font-bold px-6 py-3.5 rounded-2xl shadow-sm transition-all focus:ring-2 focus:ring-ada-purple-light self-start sm:self-auto"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Nuevo contenido
+        </button>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-ada-purple/10 text-ada-purple flex items-center justify-center font-display font-black text-2xl">
+            {totalKPI}
+          </div>
+          <div>
+            <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Total de temas</p>
+            <p className="text-2xl font-display font-black text-ada-text mt-0.5">{totalKPI}</p>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-teal-50 text-ada-teal flex items-center justify-center font-display font-black text-2xl">
+            {unidadesKPI}
+          </div>
+          <div>
+            <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Unidades activas</p>
+            <p className="text-2xl font-display font-black text-ada-text mt-0.5">{unidadesKPI}</p>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-display font-black text-2xl">
+            {competenciasKPI}
+          </div>
+          <div>
+            <p className="text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">Competencias</p>
+            <p className="text-2xl font-display font-black text-ada-text mt-0.5">{competenciasKPI}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Filtros */}
+      <div className="bg-white p-6 rounded-3xl border border-ada-bg-secondary shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div className="w-full md:w-80">
+          <input
+            type="text"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por título o contenido..."
+            className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-ada-text text-sm font-medium focus:outline-none focus:border-ada-purple transition-all"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          <select
+            value={filtroGrado}
+            onChange={(e) => setFiltroGrado(e.target.value)}
+            className="bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-ada-text text-sm font-display font-bold focus:outline-none focus:border-ada-purple transition-all"
+          >
+            <option value="Todos">Todos los grados</option>
+            <option value="4to">4.º grado</option>
+            <option value="5to">5.º grado</option>
+            <option value="6to">6.º grado</option>
+          </select>
+
+          <select
+            value={filtroTipo}
+            onChange={(e) => setFiltroTipo(e.target.value)}
+            className="bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-ada-text text-sm font-display font-bold focus:outline-none focus:border-ada-purple transition-all"
+          >
+            <option value="Todos">Todos los tipos</option>
+            <option value="TEORIA">Teoría</option>
+            <option value="LECTURA">Lectura</option>
+            <option value="GUIA">Guía</option>
+            <option value="RESUMEN">Resumen</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Error Message */}
+      {errorMsg && (
+        <div className="bg-ada-error-bg text-ada-error-text border border-ada-error/20 p-4 rounded-2xl text-sm font-bold text-center">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Tabla de Contenidos */}
+      <div className="bg-white rounded-3xl border border-ada-bg-secondary shadow-sm overflow-hidden">
+        {cargando ? (
+          <div className="p-12 text-center text-ada-text-secondary font-medium">
+            Cargando contenidos educativos...
+          </div>
+        ) : contenidosFiltrados.length === 0 ? (
+          <div className="p-12 text-center text-ada-text-secondary font-medium">
+            No se encontraron contenidos educativos con los filtros seleccionados.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-ada-bg-secondary bg-ada-bg/50 text-xs font-display font-bold text-ada-text-secondary uppercase tracking-wider">
+                  <th className="py-4 px-6">Tema / Contenido</th>
+                  <th className="py-4 px-6">Grado & Unidad</th>
+                  <th className="py-4 px-6">Competencia</th>
+                  <th className="py-4 px-6">Tipo</th>
+                  <th className="py-4 px-6">Orden</th>
+                  <th className="py-4 px-6 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ada-bg-secondary text-sm">
+                {contenidosFiltrados.map((item) => (
+                  <tr key={item.idcontenido} className="hover:bg-ada-bg/40 transition-colors">
+                    <td className="py-4 px-6">
+                      <div className="font-display font-bold text-ada-text">{item.titulo}</div>
+                      <div className="text-xs text-ada-text-secondary line-clamp-2 max-w-md mt-0.5">
+                        {item.contenido || 'Sin descripción detallada'}
+                      </div>
+                    </td>
+                    <td className="py-4 px-6">
+                      <div className="font-display font-semibold text-ada-text">{item.nombregrado}</div>
+                      <div className="text-xs text-ada-text-secondary font-medium">{item.unidad_titulo}</div>
+                    </td>
+                    <td className="py-4 px-6 text-xs text-ada-text-secondary font-medium max-w-xs line-clamp-2">
+                      {item.competencia_descripcion}
+                    </td>
+                    <td className="py-4 px-6">
+                      <span className="inline-block bg-ada-purple/10 text-ada-purple border border-ada-purple/20 text-xs font-display font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                        {item.tipocontenido || 'TEORIA'}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6 font-display font-bold text-ada-text">
+                      #{item.orden || 1}
+                    </td>
+                    <td className="py-4 px-6 text-right space-x-2">
+                      <button
+                        onClick={() => abrirModalEditar(item)}
+                        className="text-xs font-display font-bold text-ada-purple hover:underline px-2 py-1"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        onClick={() => handleEliminar(item.idcontenido)}
+                        className="text-xs font-display font-bold text-ada-error hover:underline px-2 py-1"
+                      >
+                        Eliminar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Modal Crear / Editar */}
+      {modalAbierto && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white max-w-lg w-full rounded-3xl p-8 border border-ada-bg-secondary shadow-xl max-h-[90vh] overflow-y-auto font-body">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-display font-black text-ada-text">
+                {contenidoEditar ? 'Editar contenido educativo' : 'Nuevo contenido educativo'}
+              </h3>
+              <button
+                onClick={() => setModalAbierto(false)}
+                className="text-gray-400 hover:text-ada-text font-bold text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleGuardar} className="space-y-4">
+              <div>
+                <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                  Título del contenido
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.titulo}
+                  onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+                  placeholder="ej. Los Derechos Fundamentales del Niño"
+                  className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-medium text-ada-text focus:outline-none focus:border-ada-purple"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Grado
+                  </label>
+                  <select
+                    value={form.grado}
+                    onChange={(e) => setForm({ ...form, grado: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  >
+                    <option value="4to">4.º grado</option>
+                    <option value="5to">5.º grado</option>
+                    <option value="6to">6.º grado</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Unidad
+                  </label>
+                  <select
+                    value={form.idUnidad}
+                    onChange={(e) => setForm({ ...form, idUnidad: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  >
+                    {unidades.map((u) => (
+                      <option key={u.idunidad} value={u.idunidad}>
+                        Unidad {u.orden}: {u.titulo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                  Competencia asociada
+                </label>
+                <select
+                  value={form.idCompetencia}
+                  onChange={(e) => setForm({ ...form, idCompetencia: e.target.value })}
+                  className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-medium text-ada-text focus:outline-none focus:border-ada-purple"
+                >
+                  {competencias.map((c) => (
+                    <option key={c.idcompetencia} value={c.idcompetencia}>
+                      {c.descripcion}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Tipo de contenido
+                  </label>
+                  <select
+                    value={form.tipocontenido}
+                    onChange={(e) => setForm({ ...form, tipocontenido: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  >
+                    <option value="TEORIA">Teoría</option>
+                    <option value="LECTURA">Lectura</option>
+                    <option value="GUIA">Guía</option>
+                    <option value="RESUMEN">Resumen</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                    Orden de presentación
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={form.orden}
+                    onChange={(e) => setForm({ ...form, orden: e.target.value })}
+                    className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-bold text-ada-text focus:outline-none focus:border-ada-purple"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-display font-bold uppercase tracking-wider text-ada-text mb-1">
+                  Texto o Contenido Teórico
+                </label>
+                <textarea
+                  rows="4"
+                  value={form.contenido}
+                  onChange={(e) => setForm({ ...form, contenido: e.target.value })}
+                  placeholder="Escribe la explicación teórica o lectura explicativa..."
+                  className="w-full bg-ada-bg border border-ada-bg-secondary rounded-xl px-4 py-3 text-sm font-medium text-ada-text focus:outline-none focus:border-ada-purple resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setModalAbierto(false)}
+                  className="px-5 py-3 rounded-xl border border-ada-bg-secondary text-ada-text-secondary font-display font-bold text-sm hover:bg-ada-bg transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={guardando}
+                  className="px-6 py-3 rounded-xl bg-ada-purple text-white font-display font-bold text-sm hover:bg-ada-purple-hover transition-colors disabled:opacity-50"
+                >
+                  {guardando ? 'Guardando...' : 'Guardar contenido'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
