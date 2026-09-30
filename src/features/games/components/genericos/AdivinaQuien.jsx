@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 
 const datosPorDefecto = {
   titulo: '🔎 ¿Adivina Quién?',
@@ -57,7 +57,6 @@ export default function AdivinaQuien({ datos, onFinalizar }) {
   const [pistasMostradas, setPistasMostradas] = useState(1);
   const [puntos, setPuntos] = useState(0);
   const [estadoJuego, setEstadoJuego] = useState('jugando'); // jugando, resuelto, finalizado
-  const [opcionSeleccionada, setOpcionSeleccionada] = useState(null);
   const [esCorrecto, setEsCorrecto] = useState(null);
 
   const personajeActual = datosJuego.personajes[indicePersonaje];
@@ -80,7 +79,6 @@ export default function AdivinaQuien({ datos, onFinalizar }) {
   };
 
   const adivinar = (opcion) => {
-    setOpcionSeleccionada(opcion);
     const correcto = opcion === personajeActual.nombre;
     setEsCorrecto(correcto);
     
@@ -95,7 +93,6 @@ export default function AdivinaQuien({ datos, onFinalizar }) {
     if (indicePersonaje < datosJuego.personajes.length - 1) {
       setIndicePersonaje(prev => prev + 1);
       setPistasMostradas(1);
-      setOpcionSeleccionada(null);
       setEsCorrecto(null);
       setEstadoJuego('jugando');
     } else {

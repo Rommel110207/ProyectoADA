@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../gameService';
+import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../../gameService';
 
 export default function VerdaderoFalso({ idMinijuego, reactivosBD, onFinalizar }) {
   const [indiceActual, setIndiceActual] = useState(0);
@@ -77,15 +77,19 @@ export default function VerdaderoFalso({ idMinijuego, reactivosBD, onFinalizar }
 
   const finalizarJuego = async () => {
     try {
-      const res = await registrarResultadoMinijuego(idMinijuego, puntos, true);
+      const res = await registrarResultadoMinijuego(idMinijuego, puntos);
       setJuegoTerminado(true);
       if (onFinalizar) {
-        onFinalizar({ puntos, insignia: res?.nombre_insignia || 'Insignia Completada' });
+        onFinalizar({ 
+          puntos, 
+          completado: res?.completado,
+          insignia: res?.completado ? (res?.nombre_insignia || null) : null
+        });
       }
     } catch (error) {
       console.error("Error guardando final", error);
       setJuegoTerminado(true);
-      if (onFinalizar) onFinalizar({ puntos });
+      if (onFinalizar) onFinalizar({ puntos, completado: false });
     }
   };
 
@@ -131,9 +135,11 @@ export default function VerdaderoFalso({ idMinijuego, reactivosBD, onFinalizar }
             if (!opcion) return null;
             const esBotonVerdadero = idx === 0;
             const icono = esBotonVerdadero ? '✅' : '❌';
-            const baseColor = esBotonVerdadero ? 'emerald' : 'rose';
+            const baseClases = 'p-6 rounded-3xl border-4 font-black text-2xl transition-all flex flex-col items-center justify-center gap-2 hover:scale-105 transform';
             
-            let css = `p-6 rounded-3xl border-4 font-black text-2xl transition-all flex flex-col items-center justify-center gap-2 border-${baseColor}-200 bg-${baseColor}-50 text-${baseColor}-600 hover:bg-${baseColor}-100 hover:scale-105 transform`;
+            let css = esBotonVerdadero
+              ? `${baseClases} border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100`
+              : `${baseClases} border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100`;
             
             if (estaRespondido) {
                if (respuestaUsuario === opcion.idopcion) {

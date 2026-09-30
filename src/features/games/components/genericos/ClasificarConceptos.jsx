@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../gameService';
+import { obtenerOpcionesReactivo, responderReactivo, registrarResultadoMinijuego } from '../../gameService';
 
 export default function ClasificarConceptos({ idMinijuego, reactivosBD, onFinalizar }) {
   const [indiceActual, setIndiceActual] = useState(0);
@@ -62,13 +62,19 @@ export default function ClasificarConceptos({ idMinijuego, reactivosBD, onFinali
 
   const finalizarJuego = async () => {
     try {
-      const res = await registrarResultadoMinijuego(idMinijuego, puntos, true);
+      const res = await registrarResultadoMinijuego(idMinijuego, puntos);
       setJuegoTerminado(true);
-      if (onFinalizar) onFinalizar({ puntos, insignia: res?.nombre_insignia || 'Insignia Completada' });
+      if (onFinalizar) {
+        onFinalizar({ 
+          puntos, 
+          completado: res?.completado,
+          insignia: res?.completado ? (res?.nombre_insignia || null) : null
+        });
+      }
     } catch (error) {
       console.error("Error guardando final", error);
       setJuegoTerminado(true);
-      if (onFinalizar) onFinalizar({ puntos });
+      if (onFinalizar) onFinalizar({ puntos, completado: false });
     }
   };
 

@@ -7,18 +7,52 @@
 
 @layer base {
   body {
-    @apply font-body bg-ada-bg-light text-ada-text-dark antialiased;
+    @apply font-body bg-ada-bg text-ada-text antialiased;
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display text-ada-text-dark font-semibold;
+    @apply font-display text-ada-text font-semibold;
   }
 
   /* Si necesitas que el contenedor principal ocupe toda la pantalla de forma ordenada */
   #root {
     @apply flex flex-col min-h-screen w-full mx-auto;
+  }
+}
+
+@layer components {
+  .game-layout h1,
+  .game-layout h2,
+  .game-layout h3 {
+    @apply text-gray-800;
+  }
+
+  .game-layout h2 {
+    @apply text-2xl font-bold;
+  }
+
+  .game-layout div[class*="bg-slate-50"] {
+    @apply bg-purple-50/30;
+  }
+
+  .game-layout div[class*="rounded-3xl"] {
+    @apply rounded-2xl;
+  }
+
+  .game-layout p[class*="text-slate-"],
+  .game-layout p[class*="text-gray-"] {
+    @apply text-sm font-normal text-gray-500;
+  }
+
+  .game-layout button[class*="border-2"] {
+    @apply border-2 border-gray-100 hover:border-[#5B46E0] hover:bg-purple-50/50 rounded-xl p-4 transition-all cursor-pointer;
+  }
+
+  .game-layout button[class*="bg-indigo-600"],
+  .game-layout button[class*="bg-indigo-500"] {
+    @apply bg-[#5B46E0] hover:bg-[#4A36C4] text-white font-semibold rounded-xl px-6 py-3 transition-colors;
   }
 }

@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
 import adiIdea from '../assets/adi_idea.svg'; 
 import { obtenerGrados } from '../features/catalog/catalogoService';
+import { normalizarGrado } from '../utils/grados';
 
 export default function SeleccionGrado() {
   const navigate = useNavigate();
   const [grados, setGrados] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
 
   useEffect(() => {
     const cargarGrados = async () => {
@@ -25,11 +27,24 @@ export default function SeleccionGrado() {
     cargarGrados();
   }, []);
 
+  const esGradoHabilitado = (grado) => {
+    const nombre = String(grado?.nombregrado || '').toLowerCase();
+    return /(?:^|\D)(?:4|cuarto|cuarta)(?:\D|$)/.test(nombre)
+      || /(?:^|\D)(?:5|quinto|quinta)(?:\D|$)/.test(nombre)
+      || /(?:^|\D)(?:6|sexto|sexta)(?:\D|$)/.test(nombre);
+  };
+
   const handleSeleccionarGrado = (grado) => {
+    if (!esGradoHabilitado(grado)) {
+      setAviso('🛠️ Esta sección estará disponible en próximas actualizaciones.');
+      return;
+    }
+
     // Lógica original intacta
-    localStorage.setItem('ada_grado', grado.nombregrado);
+    const gradoRuta = normalizarGrado(grado.nombregrado);
+    localStorage.setItem('ada_grado', gradoRuta);
     localStorage.setItem('ada_idgrado', String(grado.idgrado));
-    navigate('/rutaAprendizaje', {
+    navigate(`/ruta-aprendizaje/${gradoRuta || '4to'}`, {
       state: { idGrado: grado.idgrado, nombreGrado: grado.nombregrado },
     });
   };
@@ -74,6 +89,12 @@ export default function SeleccionGrado() {
           </div>
         )}
 
+        {aviso && (
+          <div role="status" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-6 py-4 font-bold text-amber-800">
+            {aviso}
+          </div>
+        )}
+
         {error && (
           <div className="bg-ada-error-bg text-ada-error-text px-6 py-4 rounded-2xl font-bold border border-ada-error/20 inline-block">
             {error}
@@ -83,10 +104,16 @@ export default function SeleccionGrado() {
         {!cargando && !error && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
             {grados.map((grado) => (
-              <div
+              <button
                 key={grado.idgrado}
                 onClick={() => handleSeleccionarGrado(grado)}
-                className="bg-white rounded-3xl p-8 shadow-sm border border-ada-bg-secondary hover:border-ada-purple hover:shadow-md transition-all cursor-pointer flex flex-col items-center justify-between h-52 group"
+                type="button"
+                aria-disabled={!esGradoHabilitado(grado)}
+                className={`rounded-3xl p-8 shadow-sm border transition-all flex flex-col items-center justify-between h-52 group ${
+                  esGradoHabilitado(grado)
+                    ? 'bg-white border-ada-bg-secondary hover:border-ada-purple hover:shadow-md cursor-pointer'
+                    : 'opacity-60 cursor-not-allowed select-none bg-gray-100 border-gray-200'
+                }`}
               >
                 <span className="bg-ada-purple-disabled text-ada-purple font-display font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
                   {grado.niveleducativo}
@@ -96,10 +123,10 @@ export default function SeleccionGrado() {
                   {grado.nombregrado}
                 </h3>
                 
-                <span className="text-xs text-ada-teal font-display font-bold group-hover:text-ada-purple-hover transition-colors">
-                  Comenzar ruta →
+                <span className="text-xs font-display font-bold text-ada-teal group-hover:text-ada-purple-hover transition-colors">
+                  {esGradoHabilitado(grado) ? 'Comenzar ruta →' : '🔒 Próximamente'}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         )}

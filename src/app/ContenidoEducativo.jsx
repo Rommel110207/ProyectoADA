@@ -1,20 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import logoHorizontal from '../assets/logo-ada-horizontal.svg';
-// Importamos a ADA en SVG para que acompañe la lectura
-import adiGuia from '../assets/adi_saludando.svg'; 
+import adiGuia from '../assets/adi_saludando.svg';
 import {
   obtenerCompetenciasPorUnidad,
   obtenerContenidoPorCompetencia,
   obtenerMinijuegosPorCompetencia,
+  obtenerUnidadPorId,
 } from '../features/catalog/catalogoService';
+
+import { normalizarIdJuego } from '../features/games/registroJuegos';
+import { normalizarGrado } from '../utils/grados';
 
 export default function ContenidoEducativo() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { grado: gradoParam, idUnidad: idUnidadParam } = useParams();
+  const grado = normalizarGrado(gradoParam || location.state?.grado || localStorage.getItem('ada_grado')) || '4to';
 
-  const idUnidad = location.state?.idUnidad;
-  const tituloUnidad = location.state?.tituloUnidad || 'Unidad Seleccionada';
+  useEffect(() => {
+    if (gradoParam && gradoParam !== grado) {
+      const ruta = idUnidadParam ? `/contenido/${grado}/${idUnidadParam}` : `/contenido/${grado}`;
+      navigate(ruta, { replace: true, state: location.state });
+    }
+  }, [gradoParam, grado, idUnidadParam, navigate, location.state]);
+
+  const idUnidad = idUnidadParam || location.state?.idUnidad;
+  const tituloUnidadNavegacion = location.state?.tituloUnidad;
+  const [tituloUnidad, setTituloUnidad] = useState(tituloUnidadNavegacion || 'Unidad Seleccionada');
 
   const [competencias, setCompetencias] = useState([]);
   const [competenciaSeleccionada, setCompetenciaSeleccionada] = useState(null);
@@ -32,20 +45,22 @@ export default function ContenidoEducativo() {
 
     const cargarDatos = async () => {
       try {
+        const unidad = await obtenerUnidadPorId(idUnidad);
+        setTituloUnidad(unidad?.titulo || tituloUnidadNavegacion || 'Unidad Seleccionada');
+
         const comps = await obtenerCompetenciasPorUnidad(idUnidad);
         setCompetencias(comps);
 
         if (comps.length > 0) {
-          // Asumimos por ahora un flujo lineal cargando la primera competencia
           const primeraComp = comps[0];
           setCompetenciaSeleccionada(primeraComp);
 
-          const [conts, juegos] = await Promise.all([
-            obtenerContenidoPorCompetencia(primeraComp.idcompetencia),
-            obtenerMinijuegosPorCompetencia(primeraComp.idcompetencia),
-          ]);
-          setContenidos(conts);
-          setMinijuegos(juegos);
+          const datosPorCompetencia = await Promise.all(comps.map(async (competencia) => Promise.all([
+            obtenerContenidoPorCompetencia(competencia.idcompetencia),
+            obtenerMinijuegosPorCompetencia(competencia.idcompetencia),
+          ])));
+          setContenidos(datosPorCompetencia.flatMap(([conts]) => conts));
+          setMinijuegos(datosPorCompetencia.flatMap(([, juegos]) => juegos));
         }
       } catch (err) {
         setError(err.message || 'Error al cargar el contenido educativo.');
@@ -54,14 +69,17 @@ export default function ContenidoEducativo() {
       }
     };
     cargarDatos();
-  }, [idUnidad]);
+  }, [idUnidad, tituloUnidadNavegacion]);
 
   const handleIrAlMinijuego = (minijuego) => {
-    navigate('/minijuego', {
+    const juegoId = normalizarIdJuego(minijuego.rutajuego || minijuego.titulo);
+    navigate(`/juegos/${grado}/${juegoId}`, {
       state: {
         idMinijuego: minijuego.idminijuego,
         tituloMinijuego: minijuego.titulo,
         tipomecanica: minijuego.tipomecanica,
+        rutajuego: minijuego.rutajuego,
+        idGrado: localStorage.getItem('ada_idgrado'),
       },
     });
   };
@@ -70,8 +88,8 @@ export default function ContenidoEducativo() {
     <div className="min-h-screen bg-ada-bg font-body text-ada-text flex flex-col">
       <header className="bg-white border-b border-ada-bg-secondary px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-50">
         <img src={logoHorizontal} alt="ADA Logo" className="h-8 w-auto object-contain" />
-        <button 
-          onClick={() => navigate(-1)} // También puede ser navigate('/rutaAprendizaje')
+        <button
+          onClick={() => navigate(-1)}
           className="text-sm font-display font-bold text-ada-text-secondary hover:text-ada-purple transition-colors"
         >
           ← Volver a la ruta
@@ -86,7 +104,7 @@ export default function ContenidoEducativo() {
               <p className="text-ada-text-secondary font-display font-medium">Cargando contenido...</p>
             </div>
           )}
-          
+
           {error && (
             <div className="bg-ada-error-bg text-ada-error-text px-6 py-4 rounded-xl font-bold border border-ada-error/20 inline-block mb-4">
               {error}
@@ -105,14 +123,18 @@ export default function ContenidoEducativo() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Contenido Principal (Lectura) */}
                 <div className="lg:col-span-2 bg-white rounded-3xl p-8 border border-ada-bg-secondary shadow-sm">
-                  
-                  {/* Espacio para la ilustración del tema */}
-                  <div className="bg-ada-bg-secondary rounded-2xl h-64 flex flex-col items-center justify-center border border-ada-bg-secondary mb-8 overflow-hidden relative">
-                     <span className="text-ada-text-secondary/50 font-display font-bold">
-                       [Espacio para ilustración de la lección]
-                     </span>
+                  <div className="bg-ada-purple-disabled rounded-2xl h-64 flex items-center justify-center border border-ada-purple/20 mb-8 overflow-hidden relative">
+                    <div className="absolute top-0 right-0 w-40 h-40 bg-ada-purple opacity-10 rounded-full blur-2xl"></div>
+                    <div className="relative z-10 flex flex-col items-center text-center px-6">
+                      <img
+                        src={adiGuia}
+                        alt="Adi acompaña la lección"
+                        className="w-28 h-auto object-contain mb-4 drop-shadow-md" />
+                      <p className="text-sm font-display font-bold text-ada-purple">
+                        Lee, reflexiona y luego practica con una actividad.
+                      </p>
+                    </div>
                   </div>
 
                   <h3 className="text-xl font-display font-bold text-ada-text mb-4">
@@ -125,10 +147,7 @@ export default function ContenidoEducativo() {
                   </p>
                 </div>
 
-                {/* Adi Te Acompaña (Sidebar de ayuda) */}
                 <div className="bg-ada-info-bg rounded-3xl p-6 border border-ada-info/20 shadow-sm flex flex-col justify-between relative overflow-hidden h-fit">
-                  
-                  {/* Decoración de fondo */}
                   <div className="absolute -top-10 -right-10 w-32 h-32 bg-ada-info opacity-10 rounded-full blur-2xl"></div>
 
                   <div className="relative z-10">
@@ -140,33 +159,19 @@ export default function ContenidoEducativo() {
                         Adi te acompaña
                       </h3>
                     </div>
-                    
+
                     <blockquote className="text-ada-info-text font-medium text-sm mb-6 bg-white/60 p-5 rounded-2xl border border-white">
                       «Lee la situación y piensa: ¿qué harías tú?»
                     </blockquote>
- feature/design-ada
-                    
+
                     <p className="text-xs font-bold text-ada-info-text/80 mb-6 uppercase tracking-wider">
-                      Cuando estés lista, pasa al minijuego.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={handleIrAlMinijuego}
-                    disabled={minijuegos.length === 0}
-                    className="relative z-10 w-full py-4 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-sm rounded-xl shadow-md focus:ring-2 focus:ring-ada-purple-light transition-all disabled:bg-ada-purple-disabled disabled:text-ada-text-secondary disabled:shadow-none"
-                  >
-                    Ir al minijuego 🎮
-                  </button>
-
-                    <p className="text-xs font-bold text-amber-800">
                       Cuando estés lista, elige una actividad para practicar.
                     </p>
                   </div>
 
-                  <div className="mt-6 space-y-3">
+                  <div className="relative z-10 space-y-3">
                     {minijuegos.length === 0 && (
-                      <p className="text-xs text-amber-700 font-bold text-center">
+                      <p className="text-xs text-ada-info-text/70 font-bold text-center">
                         Todavía no hay minijuegos para esta competencia.
                       </p>
                     )}
@@ -174,13 +179,12 @@ export default function ContenidoEducativo() {
                       <button
                         key={minijuego.idminijuego}
                         onClick={() => handleIrAlMinijuego(minijuego)}
-                        className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-md border-b-4 border-indigo-800 transition-active active:scale-95"
+                        className="w-full py-3.5 bg-ada-purple hover:bg-ada-purple-hover active:bg-ada-purple-pressed text-white font-display font-bold text-sm rounded-xl shadow-md focus:ring-2 focus:ring-ada-purple-light transition-all"
                       >
-                        🎮 {minijuego.titulo}
+                        {minijuego.titulo}
                       </button>
                     ))}
                   </div>
- feature/interfaz-principal
                 </div>
               </div>
             </>
